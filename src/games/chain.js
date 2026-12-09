@@ -31,7 +31,7 @@ const answerOf = order => `${order.variants.join('')}${order.utility}`;
 export default async function chain(shell, game, api) {
     const firstPlay = !api.stars(game.id);
     const orders = PLAN.flatMap(([tier, count]) => shuffle(ORDERS.filter(order => order.tier === tier)).slice(0, count));
-    const totalTime = firstPlay ? 200 : 170;
+    const totalTime = firstPlay ? 180 : 150; // the clock only runs while forging, not while a preview is open
 
     shell.body.innerHTML = `
 <div data-root class="mx-auto flex h-full max-w-2xl flex-col gap-2 overflow-hidden p-3 sm:justify-center sm:gap-3 sm:p-5">
@@ -328,10 +328,11 @@ export default async function chain(shell, game, api) {
         cleanup();
         const complete = index >= orders.length;
         if (complete) score += Math.round(Math.max(0, timeLeft)) * 5;
-        const stars = forged >= 10 ? 3 : forged >= 7 ? 2 : forged >= 4 ? 1 : 0;
+        // Three stars: one order lost at most, and ten forged on the first strike. One star: half of the orders.
+        const stars = forged >= 11 && firstStrike >= 10 ? 3 : forged >= 9 ? 2 : forged >= 6 ? 1 : 0;
         finished({
             won: stars > 0, score, stars,
-            lines: [['Orders forged', `${forged} / ${orders.length}`], ['First strike', `${firstStrike}`], ['Best streak', `${bestStreak}`], ['Time left', complete ? clock(timeLeft) : '0:00']],
+            lines: [['Orders forged', `${forged} / ${orders.length}`], ['First strike', `${firstStrike}`], ['Best streak', `${bestStreak}`], ['Time left', complete ? clock(timeLeft) : '0:00'], ['Star targets', '6 / 9 / 11 forged'], ['3 stars also needs', '10 first strikes']],
             review
         });
     }

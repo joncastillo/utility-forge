@@ -1,13 +1,15 @@
 // Layer Stack: a target picture of overlapping neon signs, and your build of the same signs in the wrong order.
 // Select a sign, tap class chips (z-index, position, inset, isolate) until your build looks like the target.
 // The classes are real: they go on real elements, and the two stages are compared by what is on top at each point.
+// Every stack has a tap budget (par plus a little slack). Run out and the stack is lost: the answer is shown and
+// the run moves on. Four of the six stacks have to be solved to win.
 import { esc } from '../core/ui.js';
 import { fx } from '../core/fx.js';
 import { sfx } from '../core/sfx.js';
 import { precompile, tokensOf } from '../core/tw.js';
 import { LEVELS } from '../../data/layerstack.js';
 
-export const meta = { stats: [{ id: 'level', label: 'Stack' }, { id: 'moves', label: 'Taps' }, { id: 'score', label: 'Score' }] };
+export const meta = { stats: [{ id: 'level', label: 'Stack' }, { id: 'moves', label: 'Taps left' }, { id: 'score', label: 'Score' }] };
 
 const CARD = 'box-border grid cursor-pointer place-items-center rounded-lg border-2 text-sm font-black tracking-wider whitespace-nowrap select-none';
 const TONES = {
@@ -27,6 +29,9 @@ const ROWS = 15;
 // Chips that replace each other: one z-index and one position per sign.
 const groupOf = cls => (/^-?z-/.test(cls) ? 'z' : cls === 'relative' || cls === 'absolute' ? 'position' : cls);
 const PAR_TOTAL = LEVELS.reduce((sum, level) => sum + level.par, 0);
+const NEED = 4; // stacks that have to be solved to win
+// Taps allowed on a stack: par, plus slack for a wrong turn or two (a first play gets two more).
+const budgetOf = (level, firstPlay) => level.par + Math.max(3, Math.ceil(level.par * 0.75)) + (firstPlay ? 2 : 0);
 
 export default async function layerstack(shell, game, api) {
     shell.body.innerHTML = `
@@ -54,6 +59,7 @@ export default async function layerstack(shell, game, api) {
   <div data-panel class="min-h-0 flex-1 overflow-y-auto sm:min-h-44 sm:flex-none rounded-2xl border border-white/10 bg-void-900/80 p-2 backdrop-blur sm:p-3"></div>
 </div>`;
     const $ = selector => shell.body.querySelector(selector);
+    const firstPlay = !api.stars(game.id);
     const targetEl = $('[data-stage="target"]');
     const buildEl = $('[data-stage="build"]');
     const tabsEl = $('[data-tabs]');
@@ -72,6 +78,8 @@ export default async function layerstack(shell, game, api) {
     let hints = 0;
     let score = 0;
     let solved = false;
+    let budget = 0;
+    let lost = 0;
     let noteToken = 0;
     let finished = null;
     const results = [];
@@ -79,7 +87,8 @@ export default async function layerstack(shell, game, api) {
 
     const updateStats = () => {
         shell.stat('level', `${Math.min(levelIndex + 1, LEVELS.length)}/${LEVELS.length}`);
-        shell.stat('moves', `${moves}`);
+        const left = Math.max(0, budget - levelMoves);
+        shell.stat('moves', `<span class="${left <= 2 && !solved ? 'text-neon-pink' : ''}">${left}</span>`);
         shell.stat('score', score.toLocaleString());
     };
 
@@ -161,7 +170,7 @@ export default async function layerstack(shell, game, api) {
         const mine = player[selected] || [];
         panelEl.innerHTML = `
 <div class="grid grid-cols-4 gap-1.5 sm:grid-cols-5 sm:gap-2">${level.palette.map((cls, index) => `<button data-chip="${esc(cls)}" class="relative min-h-11 rounded-xl border px-1 font-mono text-sm font-bold transition active:scale-95 sm:min-h-14 sm:text-lg ${mine.includes(cls) ? 'border-neon-cyan bg-neon-cyan text-void-950 shadow-[0_0_16px_rgba(94,242,255,0.5)]' : 'border-white/20 bg-white/5 text-slate-100'}">${esc(cls)}<kbd class="absolute top-0.5 right-1 text-xs opacity-50">${index + 1}</kbd></button>`).join('')}</div>
-<p class="mt-2 text-center text-xs text-slate-400 sm:text-sm">Pick a sign, then tap classes on and off. Par: ${level.par} tap${level.par === 1 ? '' : 's'}.</p>`;
+<p class="mt-2 text-center text-xs text-slate-400 sm:text-sm">Pick a sign, then tap classes on and off. Par ${level.par} &middot; <b class="${budget - levelMoves <= 2 ? 'text-neon-pink' : 'text-slate-200'}">${budget - levelMoves} tap${budget - levelMoves === 1 ? '' : 's'} left</b>.</p>`;
     }
 
     function refresh() {
@@ -179,6 +188,7 @@ export default async function layerstack(shell, game, api) {
         level = LEVELS[index];
         solved = false;
         levelMoves = 0;
+        budget = budgetOf(level, firstPlay);
         player = Object.fromEntries(level.cards.map(card => [card.id, tokensOf(card.start || '')]));
         selected = level.cards.find(card => !card.locked).id;
         $('[data-step]').textContent = `Stack ${index + 1} of ${LEVELS.length} · ${level.title}`;
@@ -219,6 +229,7 @@ export default async function layerstack(shell, game, api) {
         const after = signature(buildEl);
         shell.bump('moves');
         if (pct >= 1) return solve();
+        if (levelMoves >= budget) return fail();
         showCode();
         const chip = panelEl.querySelector(`[data-chip="${CSS.escape(cls)}"]`);
         const unchanged = before && after && before.join() === after.join();
@@ -262,6 +273,33 @@ export default async function layerstack(shell, game, api) {
         renderTabs();
     }
 
+    // Out of taps: the stack is lost. The build is set to the answer, so the right picture and its classes are seen.
+    function fail() {
+        solved = true;
+        lost++;
+        results.push({ level, moves: levelMoves, extra: levelMoves - level.par, failed: true });
+        const answer = level.cards.filter(card => card.target && !card.locked && card.target !== (card.start || '')).map(card => `${card.label}: ${card.target}`).join(' · ');
+        review.push({ q: level.goal, a: answer, note: `${level.lesson} Out of taps (${budget}), par is ${level.par}.` });
+        player = Object.fromEntries(level.cards.map(card => [card.id, tokensOf(card.target)]));
+        applyBuild();
+        $('[data-match]').textContent = '100%';
+        buildEl.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 500 });
+        sfx.hurt();
+        fx.shake(buildEl, 10);
+        const { x, y } = fx.center(buildEl);
+        fx.text(x, y - 20, 'OUT OF TAPS', '#ff4fd8', 28, 1.2);
+        updateStats();
+        const last = levelIndex === LEVELS.length - 1;
+        note(`<p class="font-mono text-xs break-words text-neon-gold sm:text-sm">${esc(answer)}</p>`);
+        panelEl.innerHTML = `
+<div class="animate-pop flex h-full flex-col gap-2">
+  <p class="text-center text-lg font-black text-neon-pink">Out of taps <span class="text-sm font-semibold text-slate-300">par ${level.par} &middot; the answer is on your stage now</span></p>
+  <p class="rounded-xl border border-neon-gold/30 bg-neon-gold/10 px-3 py-2 text-sm leading-snug text-slate-100 sm:text-base">${esc(level.lesson)}</p>
+  <button data-next class="mt-auto min-h-12 rounded-xl bg-neon-pink px-4 font-black text-void-950 shadow-[0_0_24px_rgba(255,79,216,0.5)] active:scale-95">${last ? 'Finish' : 'Next stack'} &rarr;<kbd class="ml-2 rounded bg-black/20 px-1.5 text-xs">Enter</kbd></button>
+</div>`;
+        renderTabs();
+    }
+
     function advance() {
         if (!solved || shell.paused || shell.over) return;
         sfx.whoosh();
@@ -288,6 +326,10 @@ export default async function layerstack(shell, game, api) {
         if (solved || shell.paused || shell.over) return;
         const step = nextStep();
         if (!step) return;
+        if (budget - levelMoves <= 1) {
+            sfx.miss();
+            return note('<p class="text-neon-gold"><b>One tap left.</b> <span class="text-slate-100">A hint costs a tap, so there is no room for one.</span></p>', 3500);
+        }
         hints++;
         moves++;
         levelMoves++;
@@ -358,10 +400,12 @@ export default async function layerstack(shell, game, api) {
         shell.over = true;
         cleanup();
         const extra = results.reduce((sum, item) => sum + item.extra, 0);
-        const stars = extra <= 2 ? 3 : extra <= 8 ? 2 : 1;
+        const done = results.length - lost;
+        // Three stars: every stack, two spare taps at most. Two: one stack lost at most. One: four stacks solved.
+        const stars = done < NEED ? 0 : !lost && extra <= 2 ? 3 : lost <= 1 && extra <= 8 ? 2 : 1;
         finished({
-            won: true, score, stars,
-            lines: [['Stacks solved', `${results.length} / ${LEVELS.length}`], ['Taps', `${moves} (par ${PAR_TOTAL})`], ['Perfect stacks', `${results.filter(item => !item.extra).length}`], ['Hints used', `${hints}`]],
+            won: stars > 0, score, stars,
+            lines: [['Stacks solved', `${done} / ${LEVELS.length} (need ${NEED})`], ['Taps', `${moves} (par ${PAR_TOTAL})`], ['Perfect stacks', `${results.filter(item => !item.extra && !item.failed).length}`], ['Hints used', `${hints}`], ['3 stars', 'all six, 2 spare taps at most']],
             review
         });
     }

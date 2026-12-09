@@ -133,8 +133,8 @@ export default async function scalestopper(shell, game, api) {
         for (let px = 0, n = 0; px <= size; px += 16, n++) {
             const major = n % 4 === 0;
             ticks.push(kind.ruler === 'x'
-                ? `<div class="absolute bottom-0 w-px ${major ? 'h-4 bg-white/50' : 'h-2 bg-white/20'}" style="left:${px}px">${major ? `<span class="absolute top-5 -translate-x-1/2 font-mono text-[10px] text-slate-500">${n}rem</span>` : ''}</div>`
-                : `<div class="absolute right-0 h-px ${major ? 'w-4 bg-white/50' : 'w-2 bg-white/20'}" style="bottom:${px}px">${major ? `<span class="absolute -top-2 right-5 font-mono text-[10px] text-slate-500">${n}rem</span>` : ''}</div>`);
+                ? `<div class="absolute bottom-0 w-px ${major ? 'h-4 bg-white/50' : 'h-2 bg-white/20'}" style="left:${px}px">${major ? `<span class="absolute top-5 -translate-x-1/2 font-mono text-xs text-slate-400">${n}rem</span>` : ''}</div>`
+                : `<div class="absolute right-0 h-px ${major ? 'w-4 bg-white/50' : 'w-2 bg-white/20'}" style="bottom:${px}px">${major ? `<span class="absolute -top-2 right-5 font-mono text-xs text-slate-400">${n}rem</span>` : ''}</div>`);
         }
         ruler.innerHTML = ticks.join('');
     }
@@ -163,7 +163,8 @@ export default async function scalestopper(shell, game, api) {
         $('[data-label]').classList.toggle('hidden', mode !== 'read');
         $('[data-result]').innerHTML = '';
         drawRuler(kind);
-        const speed = (game.speed || 3.2) + roundIndex * 0.45;
+        // Steps per second: every round is quicker. A tap on glass lands later than a key press, so touch runs 15% slower.
+        const speed = ((game.speed || 3.2) + roundIndex * 0.45) * (matchMedia('(pointer: coarse)').matches ? 0.85 : 1);
         round = { kind, mode, target: targetClass, targetIndex, subject, position: 0, direction: 1, speed, index: -1, stopped: false };
         render();
         updateStats();

@@ -1,6 +1,8 @@
 // Swipe Verdict: a deck of claims about Tailwind v4. Throw the card right for TRUE, left for FALSE.
 // The top card follows the finger, tilts around the point it was grabbed, flies off with the speed of the
 // flick or springs back. The buttons and the arrow keys throw it too.
+// The deck starts with plain claims and ends with close calls. Every wrong verdict drains the court's trust in you
+// (more in the second half); a right one wins a little back. At zero the court closes and the run is lost.
 import { esc } from '../core/ui.js';
 import { fx } from '../core/fx.js';
 import { sfx } from '../core/sfx.js';
@@ -9,6 +11,7 @@ import { CLAIMS, CARDS_PER_RUN } from '../../data/swipe.js';
 export const meta = { stats: [{ id: 'score', label: 'Score' }, { id: 'streak', label: 'Streak' }, { id: 'left', label: 'Cards' }] };
 
 const BONUS_TIME = 8;
+const TRUST = { start: 100, right: 5, wrong: [15, 20] }; // wrong: what a miss costs in the first and in the second half
 const LIME = '#b6ff4a';
 const PINK = '#ff4fd8';
 
@@ -28,8 +31,13 @@ const multiplierOf = streak => (streak >= 10 ? 4 : streak >= 6 ? 3 : streak >= 3
 export default async function swipe(shell, game, api) {
     const first = api.stars(game.id) === 0;
     // A run is a fresh draw with a near-even, not predictable, split of true and false.
-    const falses = 8 + Math.floor(Math.random() * 5);
-    const deck = shuffle([...shuffle(CLAIMS.filter(item => !item.truth)).slice(0, falses), ...shuffle(CLAIMS.filter(item => item.truth)).slice(0, CARDS_PER_RUN - falses)]);
+    const half = Math.ceil(CARDS_PER_RUN / 2);
+    const draw = (hard, count) => {
+        const falses = Math.round(count * 0.4) + Math.floor(Math.random() * 3);
+        const pool = CLAIMS.filter(item => !!item.hard === hard);
+        return shuffle([...shuffle(pool.filter(item => !item.truth)).slice(0, falses), ...shuffle(pool.filter(item => item.truth)).slice(0, count - falses)]);
+    };
+    const deck = [...draw(false, half), ...draw(true, CARDS_PER_RUN - half)];
 
     shell.body.innerHTML = `
 <div class="h-full overflow-hidden"><div class="mx-auto flex h-full max-w-xl flex-col gap-2 p-3 select-none sm:gap-3 sm:p-5">
@@ -39,6 +47,11 @@ export default async function swipe(shell, game, api) {
       <p data-multi class="rounded-lg bg-white/10 px-2 py-0.5 font-mono text-sm font-bold text-slate-300">&times;1</p>
     </div>
     <div data-pips class="mt-2 flex gap-1"></div>
+    <div class="mt-2 flex items-center gap-2">
+      <span class="text-xs font-bold tracking-wider text-slate-400 uppercase">Trust</span>
+      <div class="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10"><div data-trust class="h-full w-full origin-left rounded-full bg-neon-lime transition-transform duration-300"></div></div>
+      <span data-trust-num class="w-8 text-right font-mono text-sm font-bold text-slate-200 tabular-nums">100</span>
+    </div>
   </div>
   <div data-table class="relative z-10 min-h-0 flex-1 touch-none">
     <div data-deck class="absolute inset-x-0 top-1/2 mx-auto h-[min(100%,21rem)] w-[min(100%,22rem)] -translate-y-1/2"></div>
@@ -65,6 +78,7 @@ export default async function swipe(shell, game, api) {
     let streak = 0;
     let bestStreak = 0;
     let correct = 0;
+    let trust = TRUST.start;
     let bonus = BONUS_TIME;
     let lockFor = 0;
     let ending = false;
@@ -130,7 +144,11 @@ export default async function swipe(shell, game, api) {
         shell.stat('score', score.toLocaleString());
         shell.stat('streak', `${streak}`);
         shell.stat('left', `${Math.max(0, deck.length - index)}`);
-        $('[data-count]').textContent = index < deck.length ? `Card ${index + 1} of ${deck.length}` : 'Deck cleared';
+        $('[data-count]').textContent = trust <= 0 ? 'Court closed' : index < deck.length ? `Card ${index + 1} of ${deck.length}${index >= half ? ' · close calls' : ''}` : 'Deck cleared';
+        const bar = $('[data-trust]');
+        bar.style.transform = `scaleX(${trust / TRUST.start})`;
+        bar.style.backgroundColor = trust <= 30 ? PINK : trust <= 60 ? '#ffd24a' : '';
+        $('[data-trust-num]').textContent = `${trust}`;
         const chip = $('[data-multi]');
         chip.innerHTML = `&times;${multiplier}`;
         chip.className = `rounded-lg px-2 py-0.5 font-mono text-sm font-bold ${multiplier > 1 ? 'bg-neon-gold/20 text-neon-gold' : 'bg-white/10 text-slate-300'}`;
@@ -164,6 +182,7 @@ export default async function swipe(shell, game, api) {
         if (hit) {
             streak++;
             correct++;
+            trust = Math.min(TRUST.start, trust + TRUST.right);
             bestStreak = Math.max(bestStreak, streak);
             const gained = Math.round((100 + 60 * Math.max(0, bonus) / BONUS_TIME) * multiplier);
             score += gained;
@@ -179,6 +198,9 @@ export default async function swipe(shell, game, api) {
             pips[index].className = 'h-1.5 flex-1 rounded-full bg-neon-lime shadow-[0_0_8px_rgba(182,255,74,0.8)]';
         } else {
             streak = 0;
+            const cost = TRUST.wrong[index < half ? 0 : 1];
+            trust = Math.max(0, trust - cost);
+            fx.text(center.x, center.y - deckEl.clientHeight / 2 - 14, `-${cost} trust`, PINK, 26);
             sfx.hurt();
             fx.shake(table, 10);
             fx.shake(panel, 6);
@@ -187,7 +209,7 @@ export default async function swipe(shell, game, api) {
             pips[index].className = 'h-1.5 flex-1 rounded-full bg-neon-pink';
         }
         panel.style.borderColor = hit ? 'rgba(182,255,74,0.55)' : 'rgba(255,79,216,0.7)';
-        $('[data-verdict]').innerHTML = `<span class="${hit ? 'text-neon-lime' : 'text-neon-pink'}">${hit ? '&#10003; Correct' : '&#10007; Wrong'} &middot; it is ${item.truth ? 'true' : 'false'}</span>`;
+        $('[data-verdict]').innerHTML = `<span class="${hit ? 'text-neon-lime' : 'text-neon-pink'}">${hit ? '&#10003; Correct' : '&#10007; Wrong'} &middot; it is ${item.truth ? 'true' : 'false'}${trust <= 0 ? ' &middot; out of trust' : ''}</span>`;
         $('[data-about]').textContent = `“${item.claim.replace(/`/g, '')}”`;
         $('[data-why]').innerHTML = rich(item.why, 'text-neon-cyan');
         panel.animate([{ transform: 'translateY(6px)', opacity: 0.5 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
@@ -196,9 +218,10 @@ export default async function swipe(shell, game, api) {
         bonus = BONUS_TIME;
         fill();
         updateStats();
-        if (index >= deck.length) {
+        if (index === half && trust > 0 && index < deck.length) fx.text(center.x, center.y + deckEl.clientHeight / 2 - 6, `Close calls: a miss now costs ${TRUST.wrong[1]}`, '#ffd24a', 18, 1.6);
+        if (index >= deck.length || trust <= 0) {
             ending = true;
-            endTimer = setTimeout(finish, hit ? 1100 : 2400);
+            endTimer = setTimeout(finish, trust <= 0 ? 3000 : hit ? 1100 : 2400);
         }
     }
     // ---- the finger
@@ -279,15 +302,15 @@ export default async function swipe(shell, game, api) {
         if (shell.over) return;
         shell.over = true;
         cleanup();
-        const stars = correct >= 18 ? 3 : correct >= 15 ? 2 : correct >= 12 ? 1 : 0;
-        finished({ won: stars > 0, score, stars, lines: [['Right verdicts', `${correct} / ${deck.length}`], ['Best streak', `${bestStreak}`], ['Star targets', '12 / 15 / 18 right'], ['Deck', `${CLAIMS.length} claims, ${deck.length} per run`]], review });
+        const stars = trust <= 0 ? 0 : correct >= 18 ? 3 : correct >= 15 ? 2 : correct >= 12 ? 1 : 0;
+        finished({ won: stars > 0, score, stars, lines: [['Right verdicts', `${correct} / ${deck.length}`], ['Trust left', trust <= 0 ? `0: court closed at card ${index}` : `${trust} / ${TRUST.start}`], ['Best streak', `${bestStreak}`], ['Star targets', '12 / 15 / 18 right'], ['A miss costs', `${TRUST.wrong[0]} trust, later ${TRUST.wrong[1]}`], ['Deck', `${CLAIMS.length} claims, ${deck.length} per run`]], review });
     }
 
     fill();
     paint();
     updateStats();
     $('[data-verdict]').textContent = 'True or false?';
-    $('[data-why]').innerHTML = first ? 'Swipe the card <b class="text-neon-lime">right if the claim is true</b>, <b class="text-neon-pink">left if it is false</b>. Or tap the buttons.' : 'Right for true, left for false. Streaks multiply your score.';
+    $('[data-why]').innerHTML = first ? 'Swipe the card <b class="text-neon-lime">right if the claim is true</b>, <b class="text-neon-pink">left if it is false</b>. Or tap the buttons. Wrong verdicts cost trust.' : 'Right for true, left for false. A wrong verdict costs trust: at zero the court closes.';
     await shell.countdown();
     started = true;
 

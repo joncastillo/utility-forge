@@ -13,6 +13,7 @@ export const meta = { stats: [{ id: 'score', label: 'Score' }, { id: 'streak', l
 const PLAN = [1, 1, 'k', 1, 2, 2, 'k', 2, 2, 'k', 3, 3, 'k', 3];
 const LIVES = 3;
 const BONUS_TIME = 10;
+const PASS = 9; // duels won that still earn one star when the lives run out
 
 const KINDS = {
     body: { title: 'Body text', ask: 'Which sign passes AA for body text?', needs: 'Normal text needs a contrast of at least 4.5 : 1.', min: 4.5 },
@@ -247,8 +248,9 @@ export default async function contrastDuel(shell, game, api) {
         shell.over = true;
         cleanup();
         const seen = Math.min(index, duels.length);
-        const stars = lives <= 0 ? 0 : lives === LIVES ? 3 : lives === LIVES - 1 ? 2 : 1;
-        finished({ won: stars > 0, score, stars, lines: [['Duels won', `${correct} / ${seen}`], ['Best streak', `${bestStreak}`], ['Body text', '4.5 : 1'], ['Large text, focus rings', '3 : 1']], review });
+        // Flawless: three stars. One miss: two. Two misses, or out of lives late in the run: one.
+        const stars = lives <= 0 ? (correct >= PASS ? 1 : 0) : lives === LIVES ? 3 : lives === LIVES - 1 ? 2 : 1;
+        finished({ won: stars > 0, score, stars, lines: [['Duels won', `${correct} / ${seen}`], ['Lives left', `${Math.max(0, lives)} / ${LIVES}`], ['Best streak', `${bestStreak}`], ['Stars', 'no miss: 3 · one miss: 2'], ['Body text', '4.5 : 1'], ['Large text, focus rings', '3 : 1']], review });
     }
 
     updateStats();

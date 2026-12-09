@@ -1,20 +1,26 @@
 // Grid Sniper: a target region lights up on the grid. Type grid placement classes to snap your tile
 // onto it before the clock runs out. Faster hits score more.
+// Targets ramp: single cells, then short spans, then full spans, and from the tenth on some are given as raw CSS.
+// On a touch screen the class is built from tap chips (prefixes and digits) and the clock is longer.
 import { fx } from '../core/fx.js';
 import { sfx } from '../core/sfx.js';
 import { precompile, compiled, tokensOf } from '../core/tw.js';
 
 const TILE = 'grid-tile relative z-10 rounded-xl';
 const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+const TOUCH_TIME = 1.6; // tapping a class together is slower than typing it on a keyboard
+const CSS_FROM = 9;     // hits after which a ghost-mode run starts mixing in raw CSS prompts
+const PREFIXES = ['col-start-', 'col-span-', 'row-start-', 'row-span-'];
 
 export default async function gridsniper(shell, game, api) {
     const { cols, rows } = game;
     const learning = !api.stars(game.id);
+    const touch = matchMedia('(pointer: coarse)').matches;
     shell.body.innerHTML = `
 <div class="relative flex h-full flex-col bg-[radial-gradient(ellipse_at_top,#1a1450,#04040c_70%)]">
-  <div class="flex items-center justify-center gap-6 px-6 pt-4">
-    <div data-prompt class="min-h-12 rounded-2xl border border-neon-violet/40 bg-void-900/80 px-5 py-2.5 font-mono text-lg"></div>
-    <div class="w-64">
+  <div class="flex flex-col gap-2 px-4 pt-3 sm:flex-row sm:items-center sm:justify-center sm:gap-6 sm:px-6 sm:pt-4">
+    <div data-prompt class="min-h-12 rounded-2xl border border-neon-violet/40 bg-void-900/80 px-4 py-2.5 font-mono text-base sm:px-5 sm:text-lg"></div>
+    <div class="w-full sm:w-64">
       <div class="h-2 overflow-hidden rounded-full bg-white/10"><div data-time class="h-full rounded-full bg-linear-to-r from-neon-lime to-neon-cyan" style="width:100%"></div></div>
       <p class="mt-1 text-right font-mono text-xs text-slate-400"><span data-seconds></span>s left</p>
     </div>
@@ -31,11 +37,15 @@ export default async function gridsniper(shell, game, api) {
   </div>
   <div class="border-t border-white/10 bg-void-900/95 px-5 py-4">
     <label class="mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border-2 border-neon-violet/40 bg-black/50 px-4 py-2 focus-within:border-neon-violet">
-      <span class="font-mono text-sm text-slate-500">&lt;div class="</span>
+      <span class="font-mono text-xs whitespace-nowrap text-slate-500 sm:text-sm">&lt;div class="</span>
       <input data-input class="w-full bg-transparent font-mono text-xl text-white outline-none placeholder:text-slate-600" placeholder="col-start-2 col-span-3 row-start-1 ..." spellcheck="false" autocomplete="off" autocapitalize="off">
       <span class="font-mono text-sm text-slate-500">"&gt;</span>
     </label>
-    <p class="mx-auto mt-2 max-w-3xl text-center text-xs text-slate-500">The numbers on the edges are <b class="text-slate-300">grid lines</b>: <code class="text-neon-violet">col-start-3</code> starts at line 3. <kbd class="rounded bg-white/10 px-1">Tab</kbd> skips a target (costs 4 seconds).</p>
+    <div class="touch-only mx-auto mt-2 max-w-3xl">
+      <div class="grid grid-cols-4 gap-1.5">${PREFIXES.map(prefix => `<button data-put="${prefix}" class="min-h-11 rounded-xl border border-neon-violet/50 bg-neon-violet/10 font-mono text-xs font-bold text-neon-violet active:scale-95">${prefix}</button>`).join('')}</div>
+      <div class="mt-1.5 grid grid-cols-8 gap-1">${Array.from({ length: Math.max(cols, rows) }, (_, i) => `<button data-put="${i + 1}" class="min-h-11 rounded-xl border border-white/20 bg-white/5 font-mono text-lg font-bold text-white active:scale-95">${i + 1}</button>`).join('')}<button data-back aria-label="Delete" class="min-h-11 rounded-xl border border-white/20 bg-white/5 text-lg text-slate-200 active:scale-95">&#9003;</button><button data-skip aria-label="Skip this target, costs 4 seconds" class="min-h-11 rounded-xl border border-neon-pink/50 bg-neon-pink/10 text-xs font-bold text-neon-pink active:scale-95">skip</button></div>
+    </div>
+    <p class="mx-auto mt-2 max-w-3xl text-center text-xs text-slate-400">The numbers on the edges are <b class="text-slate-300">grid lines</b>: <code class="text-neon-violet">col-start-3</code> starts at line 3. <span class="keys-only"><kbd class="rounded bg-white/10 px-1">Tab</kbd> skips a target (costs 4 seconds).</span><span class="touch-only">Skip costs 4 seconds.</span></p>
   </div>
 </div>`;
     const $ = selector => shell.body.querySelector(selector);
@@ -82,13 +92,17 @@ export default async function gridsniper(shell, game, api) {
 
     function newTarget() {
         let next;
+        // The ramp: three single cells, three short spans, then anything the level allows.
+        // Never the cell the tile already sits in, and never the same region twice in a row.
+        const cap = hits < 3 ? 1 : hits < 6 ? 2 : Infinity;
         do {
-            const colSpan = rand(1, Math.min(cols - 1, game.maxSpan || cols));
-            const rowSpan = rand(1, Math.min(rows, game.maxRowSpan || rows));
+            const colSpan = rand(1, Math.min(cols - 1, game.maxSpan || cols, cap));
+            const rowSpan = rand(1, Math.min(rows, game.maxRowSpan || rows, cap));
             next = { colStart: rand(1, cols - colSpan + 1), colSpan, rowStart: rand(1, rows - rowSpan + 1), rowSpan };
-        } while (target && JSON.stringify(next) === JSON.stringify(target));
+        } while (next.colStart + next.colSpan + next.rowStart + next.rowSpan === 4 || (target && ['colStart', 'colSpan', 'rowStart', 'rowSpan'].every(key => next[key] === target[key])));
         target = next;
-        const mode = game.mode === 'mixed' ? (Math.random() < 0.5 ? 'ghost' : 'css') : game.mode;
+        // Late in a run the glowing region gives way to the CSS it stands for, half of the time.
+        const mode = game.mode === 'mixed' || (game.mode === 'ghost' && hits >= CSS_FROM) ? (Math.random() < 0.5 ? 'ghost' : 'css') : game.mode;
         target.mode = mode;
         target.classes = `col-start-${target.colStart} col-span-${target.colSpan} row-start-${target.rowStart} row-span-${target.rowSpan}`;
         ghost.className = `grid-ghost rounded-xl ${target.classes} ${mode === 'css' ? 'grid-ghost-hidden' : ''}`;
@@ -96,7 +110,7 @@ export default async function gridsniper(shell, game, api) {
         const rowEnd = target.rowStart + target.rowSpan;
         prompt.innerHTML = mode === 'css'
             ? `<span class="text-neon-pink">grid-column</span>: <span class="text-neon-lime">${Math.random() < 0.5 ? `${target.colStart} / ${colEnd}` : `${target.colStart} / span ${target.colSpan}`}</span>; <span class="text-neon-pink">grid-row</span>: <span class="text-neon-lime">${target.rowStart} / ${rowEnd}</span>;`
-            : `<span class="text-slate-300">Fill the <b class="text-neon-violet">glowing region</b></span>${learning && hits < 2 ? ` <span class="text-slate-500">(${target.classes})</span>` : ''}`;
+            : `<span class="text-slate-300">Fill the <b class="text-neon-violet">glowing region</b></span>${learning && hits < 2 ? ` <span class="text-slate-400">(${target.classes.replace(/ (col|row)-span-1\b/g, '')})</span>` : ''}`;
         shownAt = elapsed;
         input.value = '';
         tile.className = TILE;
@@ -159,8 +173,25 @@ export default async function gridsniper(shell, game, api) {
         }
     });
     shell.onPauseChange = paused => {
-        if (!paused) input.focus();
+        if (!paused && !touch) input.focus();
     };
+    // Touch: the class is put together from chips, so the on-screen keyboard is not needed.
+    const onPut = event => {
+        if (shell.paused || shell.over || !target) return;
+        const put = event.target.closest('[data-put]')?.dataset.put;
+        if (put) {
+            const text = input.value.replace(/\S+-$/, '').replace(/^\d+$/, '').trimEnd(); // drops a prefix left unfinished
+            input.value = /^\d$/.test(put) ? input.value + put : `${text}${text ? ' ' : ''}${put}`;
+        } else if (event.target.closest('[data-back]')) {
+            input.value = input.value.replace(/-$/.test(input.value) ? /\s*\S+$/ : /.$/, '');
+        } else if (event.target.closest('[data-skip]')) {
+            return skip();
+        } else {
+            return;
+        }
+        input.dispatchEvent(new Event('input'));
+    };
+    shell.body.addEventListener('click', onPut);
 
     api.test?.({ target: () => target?.classes, type: text => {
         input.value = text;
@@ -175,9 +206,9 @@ export default async function gridsniper(shell, game, api) {
     await shell.countdown();
     drawLines();
     newTarget();
-    input.focus();
+    if (!touch) input.focus();
 
-    const total = game.time || 60;
+    const total = (game.time || 60) * (touch ? TOUCH_TIME : 1);
     api.loop(dt => {
         elapsed += dt;
         const left = Math.max(0, total - elapsed);

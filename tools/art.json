@@ -309,6 +309,148 @@
       "h": 1024,
       "raw": true,
       "prompt": "A rooftop anti-drone laser turret seen from behind and slightly above, barrel pointing straight up, dark metal with glowing cyan light strips and a cyan lens, mounted on a small tripod base, wet with rain. Isolated, centered, on a pure solid black background, studio product shot, photorealistic, highly detailed, dramatic rim light, no text, no logos, no ground, nothing else in frame."
+    },
+    {
+      "id": "game-sling",
+      "w": 1536,
+      "h": 864,
+      "prompt": "View from high up on a rooftop across a wide gap toward the skyline of a dense neon city at night in heavy rain, distant towers with small glowing signs far away, a huge open dark stormy sky lit magenta and cyan from below filling most of the frame, low drifting haze, the lower third is dark empty mist between far buildings. No foreground objects, no people."
+    },
+    {
+      "id": "game-sling-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "View from high up on a rooftop across a wide gap toward the skyline of a dense neon city at night in heavy rain, vertical composition, distant towers with small glowing signs far away in the middle of the frame, a huge open dark stormy sky lit magenta and cyan above, the lower third is dark empty mist between far buildings. No foreground objects, no people."
+    },
+    {
+      "id": "game-glide",
+      "w": 1536,
+      "h": 864,
+      "prompt": "Aerial view at mid height inside a deep canyon between skyscrapers at night in the rain, far towers fading into magenta and cyan haze, tiny glowing windows, a glowing street far below, a wide open misty empty space in the middle of the frame, distant and soft, no vehicles, no people, no foreground objects."
+    },
+    {
+      "id": "game-glide-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "Aerial view at mid height inside a deep canyon between skyscrapers at night in the rain, vertical composition, far towers fading into magenta and cyan haze, tiny glowing windows, a glowing street far below at the bottom, a tall open misty empty space in the middle of the frame, distant and soft, no vehicles, no people, no foreground objects."
+    },
+    {
+      "id": "tex-tower",
+      "w": 768,
+      "h": 1344,
+      "prompt": "Flat straight-on orthographic view of the outer wall of a tall concrete apartment tower at night in the rain, the wall fills the entire frame edge to edge, rows of small windows, a few lit warm amber and cyan, air conditioner units, pipes and cables, wet stained concrete, even soft light, no sky, no street, no perspective."
+    },
+    {
+      "id": "sprite-courier",
+      "w": 1024,
+      "h": 768,
+      "raw": true,
+      "prompt": "A small friendly delivery courier quadcopter drone seen exactly from the side, flying toward the right, compact rounded light grey and white body, four small rotors, glowing cyan light strips, a small glowing amber parcel box clamped underneath, wet with rain. Isolated, centered, on a pure solid black background, studio product shot, photorealistic, highly detailed, bright rim light, no text, no logos, no ground, nothing else in frame."
+    },
+    {
+      "id": "sprite-catapult",
+      "w": 1024,
+      "h": 1024,
+      "raw": true,
+      "prompt": "A compact industrial electromagnetic launcher machine on a short sturdy tripod, seen exactly from the side, two upright steel prongs side by side with glowing cyan coils at their tips forming an open cradle at the top, light grey steel with yellow hazard stripes, cables, wet with rain. Isolated, centered, on a pure solid black background, studio product shot, photorealistic, highly detailed, bright rim light, no text, no logos, no ground, nothing else in frame."
+    },
+    {
+      "id": "sprite-crate",
+      "w": 1152,
+      "h": 576,
+      "raw": true,
+      "prompt": "Front view of a wide low rectangular steel cargo crate, straight-on orthographic, light brushed grey metal with a riveted frame and corner guards, thin glowing cyan LED strips along the top and bottom edges, a large blank flat dark panel across the middle, wet with rain drops. The crate fills almost the whole frame. Isolated, centered, on a pure solid black background, studio product shot, photorealistic, highly detailed, no text, no logos, no ground, nothing else in frame."
+    },
+    {
+      "id": "game-surgery",
+      "w": 1536,
+      "h": 864,
+      "prompt": "Inside a cramped back-alley repair clinic at night, an empty stainless steel operating table in the middle seen from its foot, a big round surgical lamp overhead glowing cyan-white, steel trays of small tools, an old heart monitor glowing green, a large rain-streaked window behind with the neon city beyond, nobody present."
+    },
+    {
+      "id": "game-surgery-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "Inside a cramped back-alley repair clinic at night, a big round surgical lamp glowing cyan-white at the top of the frame over an empty stainless steel operating table, steel trays of small tools, an old heart monitor glowing green, a rain-streaked window behind with the neon city beyond, nobody present. Vertical composition, tall frame, the lamp in the upper third, the dark steel table filling the lower half."
+    },
+    {
+      "id": "game-pluck",
+      "w": 1536,
+      "h": 864,
+      "prompt": "Inside a tiny old barbershop at night, one empty vintage leather barber chair facing a large mirror, a spinning barber pole glowing red and cyan, combs, scissors and bottles on a wooden counter, a large rain-streaked window with the neon city beyond, nobody present."
+    },
+    {
+      "id": "game-pluck-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "Inside a tiny old barbershop at night, a spinning barber pole glowing red and cyan and a large mirror with warm bulbs at the top of the frame, combs, scissors and bottles on a wooden counter, a rain-streaked window with the neon city beyond, nobody present. Vertical composition, tall frame, the mirror and lights in the upper third, dark checkered floor in the lower half."
+    },
+    {
+      "id": "sprite-tweezers",
+      "w": 1024,
+      "h": 1024,
+      "raw": true,
+      "prompt": "A pair of bright polished stainless steel surgical tweezers, closed tips pointing straight down at the bottom center of the frame, handles pointing straight up, perfectly vertical, seen flat from the side, bright cyan and magenta reflections on the metal. Isolated, centered, on a pure solid black background, studio product shot, photorealistic, highly detailed, no text, no logos, no hand, nothing else in frame."
+    },
+    {
+      "id": "article-utility-first",
+      "w": 1344,
+      "h": 768,
+      "prompt": "A narrow street-side tool stall at night under a dripping awning, hundreds of small unlabeled drawers and neatly sorted tiny tools, each drawer front glowing with its own small coloured lamp in cyan, magenta, amber and lime, a clean wooden workbench in front, rain falling past the awning edge, nobody present."
+    },
+    {
+      "id": "article-engine",
+      "w": 1344,
+      "h": 768,
+      "prompt": "Inside a small machine room opening onto a rainy alley at night, a glowing conveyor belt carries small luminous coloured tiles into a brass and steel press that stacks them into neat glowing layered sheets, cyan and magenta indicator lamps, pipes and steam, nobody present."
+    },
+    {
+      "id": "article-box-model",
+      "w": 1344,
+      "h": 768,
+      "prompt": "High angle view of an empty wet parking lot at night, nested rectangular outlines painted on the asphalt one inside another in glowing cyan, amber and magenta, a single small delivery scooter parked in the innermost rectangle, puddles reflecting neon signs, nobody present."
+    },
+    {
+      "id": "article-flex-or-grid",
+      "w": 1344,
+      "h": 768,
+      "prompt": "The facade of a tall apartment block at night seen straight on, a perfect grid of lit windows in different warm and neon colours, a few windows spanning two units, balconies and air conditioning units, rain streaks, a neon strip along the ground floor."
+    },
+    {
+      "id": "article-responsive",
+      "w": 1344,
+      "h": 768,
+      "prompt": "A rain-streaked shop window at night displaying a row of glowing screens of very different sizes, from a small tall handheld to a wide panel, all showing the same simple abstract arrangement of coloured blocks rearranged to fit each shape, reflections of the street on the wet glass, nobody present."
+    },
+    {
+      "id": "article-color",
+      "w": 1344,
+      "h": 768,
+      "prompt": "A rain-soaked street at night lit by a long row of neon tubes forming a smooth gradient from deep blue through violet and magenta to warm amber, every colour mirrored in the puddles, a small paint shop with glowing colour swatch cards in the window, nobody present."
+    },
+    {
+      "id": "article-variants",
+      "w": 1344,
+      "h": 768,
+      "prompt": "Close up of a weathered street-side control console at night, a row of large round arcade buttons and toggle switches, some lit and pressed in, some dark, small indicator lamps in cyan, pink and lime, raindrops beading on the plastic, the blurred neon street behind."
+    },
+    {
+      "id": "article-typography",
+      "w": 1344,
+      "h": 768,
+      "prompt": "A narrow night alley lined with hand-painted shop boards and glowing glyph signs of many sizes and weights stacked up the walls, the warm window of a tiny closed bookshop piled with books, rain, abstract glyphs only, nobody present."
+    },
+    {
+      "id": "article-accessibility",
+      "w": 1344,
+      "h": 768,
+      "prompt": "A wide pedestrian crossing at night in the rain, bright yellow tactile paving tiles at the kerb, a crossing signal post with a large round push button lit in green, crisp high-contrast white road markings, a gentle ramp beside a few steps, warm street lights, nobody present."
+    },
+    {
+      "id": "article-theming",
+      "w": 1344,
+      "h": 768,
+      "prompt": "A small pigment and dye workshop opening onto a rainy street at night, shelves of glass jars filled with glowing pigment in cyan, magenta, amber, lime and violet, a mixing bench with brushes and swatch cards, a neon tube bending torch, nobody present."
     }
   ]
 }

@@ -1,5 +1,7 @@
 // Mockup Rush: rebuild a target design against the clock. A live meter shows how close your build is,
 // G lays the target over your build, and the pouch offers the right classes among decoys.
+// Every build has a deadline of twice its par time. Miss it and the build is lost: the answer is shown and the
+// next build starts. Two builds in three have to be finished to win; the stars are for speed.
 import { LEVELS } from '../../data/mockups.js';
 import { esc } from '../core/ui.js';
 import { fx } from '../core/fx.js';
@@ -9,6 +11,9 @@ import { createSandbox, setScene, applyValues, setCss, resize, settled, elements
 import { decoysFor } from '../core/decoys.js';
 
 const DEFAULT_SIZE = { w: 520, h: 380 };
+const DEADLINE = 2;    // times par: when a build is lost
+const FAST = 0.5;      // times par, over the whole run: the third star
+const NEED = 2 / 3;    // share of the builds that has to be finished
 
 function shuffle(list) {
     const copy = [...list];
@@ -24,6 +29,7 @@ export default async function mockup(shell, game, api) {
     const review = [];
     let totalSeconds = 0;
     let hintsUsed = 0;
+    let lost = 0;
     let finished = null;
     const done = new Promise(resolve => {
         finished = resolve;
@@ -43,15 +49,18 @@ export default async function mockup(shell, game, api) {
         if (!result) return done;
         totalSeconds += result.seconds;
         hintsUsed += result.hints;
+        if (result.failed) lost++;
     }
 
     const par = levels.reduce((sum, level) => sum + level.par, 0);
-    const stars = totalSeconds <= par ? 3 : totalSeconds <= par * 1.75 ? 2 : 1;
-    const score = Math.max(100, Math.round(levels.length * 1000 + (par - totalSeconds) * 10 - hintsUsed * 150));
+    const built = levels.length - lost;
+    // Lost too many builds: no star. One lost: one star. All built: under par is two, half of par with no reveals is three.
+    const stars = built < Math.ceil(levels.length * NEED) ? 0 : lost ? 1 : totalSeconds <= par * FAST && !hintsUsed ? 3 : totalSeconds <= par ? 2 : 1;
+    const score = Math.max(stars ? 100 : 0, Math.round(built * 1000 + (par - totalSeconds) * 10 - hintsUsed * 150));
     shell.over = true;
     finished({
-        won: true, score, stars,
-        lines: [['Builds', `${levels.length}`], ['Total time', clock(totalSeconds)], ['Par time', clock(par)], ['Hints', `${hintsUsed}`]],
+        won: stars > 0, score, stars,
+        lines: [['Builds', `${built} / ${levels.length}`], ['Total time', clock(totalSeconds)], ['3 stars', `under ${clock(par * FAST)}, no reveals`], ['2 stars', `under ${clock(par)}`], ['Reveals', `${hintsUsed}`]],
         review
     });
     return done;
@@ -105,7 +114,7 @@ export default async function mockup(shell, game, api) {
         <label class="block"><span class="mb-0.5 block text-xs font-bold tracking-widest text-slate-400 uppercase">${esc(label)}</span>
           <input data-slot="${name}" enterkeyhint="done" class="h-11 w-full rounded-xl border-2 border-white/10 bg-black/50 px-3 font-mono text-sm sm:h-auto sm:py-2 text-white outline-none focus:border-neon-cyan" placeholder="tap runes, or type classes" spellcheck="false" autocomplete="off" autocapitalize="off"></label>`).join('')}</div>`}
       <div class="mt-3 flex gap-2">
-        <button data-hint class="min-h-10 rounded-lg border border-neon-gold/40 px-3 py-1.5 text-sm text-neon-gold hover:bg-neon-gold/10">Reveal one (+20s)</button>
+        <button data-hint class="min-h-10 rounded-lg border border-neon-gold/40 px-3 py-1.5 text-sm text-neon-gold hover:bg-neon-gold/10">Reveal one (&minus;20s)</button>
         <button data-clear class="min-h-10 rounded-lg border border-white/10 px-3 py-1.5 text-sm text-slate-400 hover:bg-white/10">Clear</button>
       </div>
     </div>
@@ -159,6 +168,11 @@ export default async function mockup(shell, game, api) {
         let seconds = 0;
         let hints = 0;
         let won = false;
+        const limit = level.par * DEADLINE;
+        const showTime = () => {
+            const left = Math.max(0, limit - seconds);
+            shell.stat('time', `<span class="${left <= 20 ? 'text-neon-pink' : ''}">${clock(Math.ceil(left))}</span>`);
+        };
 
         function setWidth(index) {
             sizeIndex = index;
@@ -359,6 +373,7 @@ export default async function mockup(shell, game, api) {
         });
         $('[data-hint]').addEventListener('click', reveal);
         function reveal() {
+            if (won) return;
             hints++;
             seconds += 20;
             sfx.open();
@@ -398,7 +413,36 @@ export default async function mockup(shell, game, api) {
             const stop = api.loop(dt => {
                 if (won) return;
                 seconds += dt;
-                shell.stat('time', clock(totalSeconds + seconds));
+                showTime();
+                if (seconds >= limit) {
+                    // Out of time: the build is lost. The answer goes onto the build, so it can be read before moving on.
+                    won = true;
+                    stop();
+                    seconds = limit;
+                    sfx.hurt();
+                    fx.shake($('[data-pane="yours"]'), 10);
+                    const { x, y } = fx.center($('[data-pane="yours"]'));
+                    fx.text(x, y, 'OUT OF TIME', '#ff4fd8', 34, 1.6);
+                    if (forge) {
+                        review.push({ q: level.title, a: level.solution.css.replace(/\s+/g, ' ').trim(), note: 'Out of time.' });
+                        setCssText(level.solution.css);
+                    } else {
+                        for (const [name, classes] of Object.entries(solutionValues)) {
+                            const have = new Set(tokensOf(values[name]));
+                            const missing = tokensOf(classes).filter(token => !have.has(token));
+                            if (missing.length || have.size !== tokensOf(classes).length) review.push({ q: `${level.title}: ${level.targets[name]}`, a: classes, note: missing.length ? `Out of time. Still missing: ${missing.join(' ')}` : 'Out of time. It had classes that do not belong.' });
+                            setSlot(name, classes);
+                        }
+                    }
+                    showMatch(1);
+                    setTimeout(() => {
+                        document.removeEventListener('keydown', onKey);
+                        resizer.disconnect();
+                        base.iframe.remove();
+                        resolve({ seconds, hints, failed: true });
+                    }, 3200);
+                    return;
+                }
                 if (busy || !dirty) return;
                 dirty = false;
                 busy = true;

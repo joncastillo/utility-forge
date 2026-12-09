@@ -1,10 +1,11 @@
 // Neon Match: a pairs game on face-down neon signs. One card of a pair names a typography class, the other shows
 // text set with that class (and no name). Flip two: a match stays lit and tells you the CSS; a mismatch flips back.
+// Every board has its own clock. Out of time: the signs you never paired turn over, and the run ends there.
 import { esc } from '../core/ui.js';
 import { fx } from '../core/fx.js';
 import { sfx } from '../core/sfx.js';
 import { precompile, describe } from '../core/tw.js';
-import { SIGNS, BOARDS, STARS } from '../../data/match.js';
+import { SIGNS, BOARDS, STARS, QUOTA } from '../../data/match.js';
 
 export const meta = { stats: [{ id: 'pairs', label: 'Pairs' }, { id: 'moves', label: 'Moves' }, { id: 'time', label: 'Time' }] };
 
@@ -17,13 +18,14 @@ const shuffle = list => {
     return out;
 };
 const clock = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+const FIRST_PLAY_TIME = 1.2; // a first play gets a fifth more time on every board
 // The classes the 3D flip is made of, compiled before the first card shows.
 const FLIP = ['perspective-[700px]', 'transform-3d', 'backface-hidden', 'rotate-y-180', 'group-data-up:rotate-y-180', 'transition-transform', 'duration-500'];
 const ROWS = { 3: 'grid-rows-[repeat(3,minmax(0,8.5rem))]', 4: 'grid-rows-[repeat(4,minmax(0,8.5rem))]', 5: 'grid-rows-[repeat(5,minmax(0,8.5rem))]' };
 
 export default async function match(shell, game, api) {
     const firstPlay = !api.stars(game.id);
-    const boards = BOARDS.map(board => ({ pairs: board.pairs, classes: board.from.flatMap(([take, list]) => shuffle(list).slice(0, take)) }));
+    const boards = BOARDS.map(board => ({ pairs: board.pairs, seconds: Math.round(board.seconds * (firstPlay ? FIRST_PLAY_TIME : 1)), classes: board.from.flatMap(([take, list]) => shuffle(list).slice(0, take)) }));
     const totalPairs = boards.reduce((sum, board) => sum + board.pairs, 0);
 
     shell.body.innerHTML = `
@@ -51,6 +53,8 @@ export default async function match(shell, game, api) {
     let bestStreak = 0;
     let score = 0;
     let seconds = 0;
+    let left = 0;
+    let timedOut = false;
     let ended = false;
     let finished = null;
     const slips = {};
@@ -64,7 +68,10 @@ export default async function match(shell, game, api) {
     function updateStats() {
         shell.stat('pairs', `${found}/${totalPairs}`);
         shell.stat('moves', `${moves}`);
-        shell.stat('time', clock(seconds));
+        showClock();
+    }
+    function showClock() {
+        shell.stat('time', `<span class="${left <= 10 ? 'text-neon-pink' : ''}">${clock(Math.ceil(Math.max(0, left)))}</span>`);
     }
 
     const info = html => {
@@ -104,6 +111,7 @@ export default async function match(shell, game, api) {
         pending = null;
         boardMoves = 0;
         boardFound = 0;
+        left = board.seconds;
         cards = shuffle(board.classes.flatMap(cls => [{ cls, kind: 'class' }, { cls, kind: 'sign' }])).map(card => ({ ...card, up: false, matched: false }));
         const rows = cards.length / 4;
         grid.className = `grid min-h-0 flex-1 grid-cols-4 content-center gap-2 sm:gap-3 ${ROWS[rows]}`;
@@ -122,10 +130,10 @@ export default async function match(shell, game, api) {
             });
             after(0.7 + 2.1 + board.pairs * 0.22, () => {
                 phase = 'play';
-                info('Flip two signs.');
+                info(`Flip two signs. You have ${board.seconds} seconds.`);
             });
         } else {
-            info(boardIndex === 0 ? 'Flip two: a <b class="text-neon-cyan">class</b> and the <b class="text-neon-pink">sign</b> it styles.' : 'New board. More signs, same rule.');
+            info(boardIndex === 0 ? `Flip two: a <b class="text-neon-cyan">class</b> and the <b class="text-neon-pink">sign</b> it styles. ${board.seconds} seconds.` : `New board: more signs, ${board.seconds} seconds.`);
             after(0.5, () => {
                 phase = 'play';
             });
@@ -217,13 +225,30 @@ export default async function match(shell, game, api) {
 
     function clearBoard() {
         const board = boards[boardIndex];
-        const bonus = Math.max(0, board.pairs * 3 - boardMoves) * 25;
+        const bonus = Math.max(0, board.pairs * 3 - boardMoves) * 25 + Math.floor(Math.max(0, left)) * 5;
         score += bonus;
         sfx.perfect();
         const rect = grid.getBoundingClientRect();
         for (let n = 0; n < 4; n++) fx.burst(rect.left + rect.width * (0.2 + 0.2 * n), rect.top + rect.height * (0.3 + 0.1 * (n % 2)), { count: 22, colors: ['#a48bff', '#ff4fd8', '#5ef2ff', '#ffd24a'] });
         after(1.3, () => info(`<b class="text-neon-gold">Board cleared</b> in ${boardMoves} moves${bonus ? ` &middot; +${bonus} bonus` : ''}`));
         after(2.6, deal);
+    }
+
+    // The clock ran out: every sign left turns over so the pairs can be read, then the run ends.
+    function timeUp() {
+        if (ended || timedOut) return;
+        settle();
+        timedOut = true;
+        phase = 'over';
+        first = null;
+        left = 0;
+        showClock();
+        cards.forEach((card, index) => !card.matched && setUp(index, true));
+        sfx.hurt();
+        fx.shake(grid, 10);
+        const short = boards[boardIndex].pairs - boardFound;
+        info(`<b class="text-neon-pink">Time is up.</b> ${short} pair${short === 1 ? '' : 's'} left on this board. Read them before the lights go out.`);
+        after(3.6, finish);
     }
 
     const onDown = event => {
@@ -248,12 +273,14 @@ export default async function match(shell, game, api) {
     function finish() {
         if (ended) return;
         ended = true;
-        const stars = moves <= STARS.three.moves && seconds <= STARS.three.seconds ? 3 : moves <= STARS.two.moves && seconds <= STARS.two.seconds ? 2 : 1;
-        const review = Object.entries(slips).filter(([, count]) => count >= 2).sort((a, b) => b[1] - a[1]).slice(0, 8)
-            .map(([cls, count]) => ({ q: `Sign: "${SIGNS[cls].text}"`, a: cls, note: `${SIGNS[cls].css}. Mis-paired ${count} times.` }));
+        // Out of time: a pass (one star) if enough pairs were found. All boards cleared: the fewer moves, the more stars.
+        const stars = timedOut ? (found >= QUOTA ? 1 : 0) : moves <= STARS.three.moves ? 3 : moves <= STARS.two.moves ? 2 : 1;
+        const unpaired = timedOut ? [...new Set(cards.filter(card => !card.matched).map(card => card.cls))].map(cls => ({ q: `Sign: "${SIGNS[cls].text}"`, a: cls, note: `${SIGNS[cls].css}. Not paired before the clock ran out.` })) : [];
+        const review = [...unpaired, ...Object.entries(slips).filter(([cls, count]) => count >= 2 && !unpaired.some(item => item.a === cls)).sort((a, b) => b[1] - a[1])
+            .map(([cls, count]) => ({ q: `Sign: "${SIGNS[cls].text}"`, a: cls, note: `${SIGNS[cls].css}. Mis-paired ${count} times.` }))].slice(0, 10);
         finished({
-            won: true, score, stars,
-            lines: [['Pairs', `${found} / ${totalPairs}`], ['Moves', `${moves}`], ['Time', clock(seconds)], ['Best streak', `${bestStreak}`], ['3 stars', `${STARS.three.moves} moves, ${clock(STARS.three.seconds)}`], ['2 stars', `${STARS.two.moves} moves, ${clock(STARS.two.seconds)}`]],
+            won: stars > 0, score, stars,
+            lines: [['Pairs', `${found} / ${totalPairs}`], ['Boards cleared', `${Math.min(boardIndex, boards.length)} / ${boards.length}`], ['Moves', `${moves}`], ['Time played', clock(seconds)], ['Best streak', `${bestStreak}`], ['2 stars', `all boards, ${STARS.two.moves} moves`], ['3 stars', `all boards, ${STARS.three.moves} moves`], ['Out of time', `${QUOTA} pairs still pass`]],
             review
         });
     }
@@ -280,9 +307,14 @@ export default async function match(shell, game, api) {
             }
         }
         if (phase === 'play' || phase === 'resolve') {
-            const before = Math.floor(seconds);
             seconds += dt;
-            if (Math.floor(seconds) !== before) shell.stat('time', clock(seconds));
+            const was = Math.ceil(left);
+            left -= dt;
+            if (Math.ceil(left) !== was) {
+                showClock();
+                if (left <= 10 && left > 0) sfx.step();
+            }
+            if (left <= 0) timeUp();
         }
     });
     return done;

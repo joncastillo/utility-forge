@@ -27,16 +27,20 @@ export const SIGNS = {
 };
 
 // Three boards, four columns each. take: how many pairs come from each list (picked at random).
+// seconds: the clock for that board. It only runs while signs can be flipped; when it runs out, the run is over.
 export const BOARDS = [
-    { pairs: 6, from: [[6, ['font-black', 'italic', 'uppercase', 'underline', 'line-through', 'text-3xl']]] },
-    { pairs: 8, from: [[8, ['font-mono', 'tracking-widest', 'text-center', 'leading-loose', 'text-xs', 'font-thin', 'overline', 'capitalize']]] },
+    { pairs: 6, seconds: 55, from: [[6, ['font-black', 'italic', 'uppercase', 'underline', 'line-through', 'text-3xl']]] },
+    { pairs: 8, seconds: 80, from: [[8, ['font-mono', 'tracking-widest', 'text-center', 'leading-loose', 'text-xs', 'font-thin', 'overline', 'capitalize']]] },
     {
-        pairs: 10, from: [
+        pairs: 10, seconds: 105, from: [
             [7, ['truncate', 'line-clamp-2', 'text-right', 'leading-none', 'tracking-tighter', 'font-serif', 'lowercase']],
             [3, ['font-black', 'italic', 'text-3xl', 'font-mono', 'text-center', 'leading-loose', 'overline']]
         ]
     }
 ];
 
-// Stars: finishing is one; fewer moves and less time earn the rest. A move is two flips.
-export const STARS = { three: { moves: 48, seconds: 210 }, two: { moves: 66, seconds: 300 } };
+// Stars: clearing all three boards is one; fewer moves earn the rest. A move is two flips, and a perfect memory
+// needs about 39 of them for the 24 pairs.
+export const STARS = { three: { moves: 46 }, two: { moves: 60 } };
+// When the clock runs out, this many pairs found still counts as a pass (one star).
+export const QUOTA = 16;

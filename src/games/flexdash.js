@@ -1,5 +1,7 @@
 // Flex Dash: walls with holes rush toward your crew. Rearrange the crew with flexbox classes, by
 // hotkey or click, so every block fits its own colored hole before the wall arrives.
+// The run is GOAL walls long. Early walls differ from your layout in one property, then two, then anything goes,
+// and each wall arrives sooner than the last. Three crashes end the run.
 import { h, esc } from '../core/ui.js';
 import { fx } from '../core/fx.js';
 import { sfx } from '../core/sfx.js';
@@ -9,6 +11,10 @@ const W = 560;
 const H = 240;
 const PAD = 40;
 const COLORS = ['#5ef2ff', '#ff4fd8', '#ffd24a'];
+const GOAL = 20;      // walls to pass; the run ends there
+const RAMP = 0.22;    // seconds less for every wall passed
+const MIN_TIME = 2.8; // the fastest a wall gets
+const TOUCH_TIME = 1.2; // taps are slower than hotkeys: touch screens get a fifth more time
 
 export const GROUPS = {
     justify: { css: 'justify-content', keys: ['1', '2', '3', '4', '5', '6'], options: ['justify-start', 'justify-center', 'justify-end', 'justify-between', 'justify-around', 'justify-evenly'] },
@@ -23,6 +29,8 @@ export default async function flexdash(shell, game, api) {
     const groups = Object.entries(game.groups).map(([name, allowed]) => ({ name, ...GROUPS[name], options: allowed.map(index => GROUPS[name].options[index]), keys: allowed.map(index => GROUPS[name].keys[index]) }));
     const base = game.base || '';
     const learning = !api.stars(game.id);
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const goal = game.goal || GOAL;
     const choice = Object.fromEntries(groups.map(group => [group.name, group.options[0]]));
 
     shell.body.innerHTML = `
@@ -42,9 +50,9 @@ export default async function flexdash(shell, game, api) {
     <div class="grid gap-2" style="grid-template-columns: repeat(${groups.length}, minmax(0, auto));">
       ${groups.map(group => `
       <div>
-        <p class="mb-1 text-[10px] font-bold tracking-widest text-slate-500 uppercase">${esc(group.css)}</p>
+        <p class="mb-1 text-xs font-bold whitespace-nowrap text-slate-400 uppercase">${esc(group.css)}</p>
         <div class="flex flex-wrap gap-1.5">${group.options.map((option, index) => `
-          <button data-group="${group.name}" data-option="${option}" class="flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 font-mono text-sm text-slate-300 transition hover:border-white/30">
+          <button data-group="${group.name}" data-option="${option}" class="flex min-h-10 items-center gap-1.5 rounded-lg border border-white/10 bg-black/30 px-2.5 py-1 font-mono text-sm leading-tight text-slate-300 transition hover:border-white/30">
             <kbd class="rounded bg-white/10 px-1.5 text-xs uppercase">${group.keys[index]}</kbd>${option}
           </button>`).join('')}
         </div>
@@ -127,11 +135,17 @@ export default async function flexdash(shell, game, api) {
     const resizer = new ResizeObserver(fitTrack);
     resizer.observe(track.parentElement);
 
-    // A target layout that differs from the current one and from the last wall.
+    // A target layout that differs from the current one and from the last wall. The first walls change one property
+    // of the layout you have, the next ones two, and after that every property is drawn fresh.
     let lastTarget = '';
     function makeTarget() {
-        for (let attempt = 0; attempt < 12; attempt++) {
+        const changes = passed < 4 ? 1 : passed < 10 ? 2 : groups.length;
+        for (let attempt = 0; attempt < 16; attempt++) {
             const values = Object.fromEntries(groups.map(group => [group.name, pick(group.options)]));
+            if (changes < groups.length) {
+                const changed = [...groups].sort(() => Math.random() - 0.5).slice(0, changes);
+                for (const group of groups) values[group.name] = changed.includes(group) ? pick(group.options.filter(option => option !== choice[group.name])) : choice[group.name];
+            }
             ghost.className = `dash-crew invisible border-2 ${classesFor(values)}`;
             const holes = boxesOf(ghost);
             const signature = JSON.stringify(holes);
@@ -171,14 +185,15 @@ ${rims}</svg>`;
     let travel = 0;
     const updateStats = () => {
         shell.stat('score', score.toLocaleString());
-        shell.stat('walls', `${passed}`);
+        shell.stat('walls', `${passed}<span class="text-xs text-slate-400">/${goal}</span>`);
         shell.stat('lives', '<span class="text-neon-pink">' + '&#9829;'.repeat(lives) + '</span><span class="text-white/15">' + '&#9829;'.repeat(3 - lives) + '</span>');
     };
     updateStats();
 
     function launch() {
         const target = makeTarget();
-        const duration = Math.max(game.minTime || 2.6, (game.startTime || 6.5) - passed * 0.17);
+        // A replay starts quicker; the pace then tightens with every wall passed.
+        const duration = Math.max(game.minTime || MIN_TIME, (game.startTime || 6.5) - (learning ? 0 : 1.5) - passed * RAMP) * (touch ? TOUCH_TIME : 1);
         const el = h(`<div class="dash-wall">${wallSvg(target.holes)}${learning && passed < 4 ? `<p class="dash-wall-hint">${esc(groups.map(group => target.values[group.name]).join(' '))}</p>` : ''}</div>`);
         wallsBox.append(el);
         wall = { el, target, z: -2600, speed: 2600 / duration, judged: false };
@@ -203,11 +218,12 @@ ${rims}</svg>`;
         travel += dt * (wall ? wall.speed : 600);
         floor.style.backgroundPosition = `0 ${travel % 80}px`;
         if (!wall) return;
-        wall.z += wall.speed * dt;
+        wall.z += wall.speed * dt * (wall.cleared ? 2.5 : 1); // a wall you passed gets out of the way quickly
         wall.el.style.transform = `translate(-50%, -50%) translateZ(${wall.z}px)`;
         if (!wall.judged && wall.z >= 0) {
             wall.judged = true;
             if (judge()) {
+                wall.cleared = true;
                 passed++;
                 streak++;
                 const gained = Math.round(100 * (1 + Math.min(streak, 15) * 0.15) + wall.speed * 0.05);
@@ -241,7 +257,7 @@ ${rims}</svg>`;
         if (wall.z > 700) {
             wall.el.remove();
             wall = null;
-            if (lives <= 0 || passed >= (game.goal || 40)) return finish();
+            if (lives <= 0 || passed >= goal) return finish();
             setTimeout(() => !shell.over && launch(), 350);
         }
     });
@@ -253,10 +269,11 @@ ${rims}</svg>`;
         resizer.disconnect();
         holder.remove();
         const [one, two, three] = game.stars;
-        const stars = passed >= three ? 3 : passed >= two ? 2 : passed >= one ? 1 : 0;
+        // The third star also needs a nearly clean run: one crash at most.
+        const stars = passed >= three && lives >= 2 ? 3 : passed >= two ? 2 : passed >= one ? 1 : 0;
         finished({
             won: stars > 0, score, stars,
-            lines: [['Walls passed', `${passed}`], ['Lives left', `${lives}`], ['Star targets', `${one} / ${two} / ${three}`], ['Groups', groups.map(group => group.css).join(', ')]],
+            lines: [['Walls passed', `${passed} / ${goal}`], ['Lives left', `${Math.max(0, lives)} / 3`], ['Star targets', `${one} / ${two} / ${three} walls`], ['3 stars also needs', 'one crash at most'], ['Groups', groups.map(group => group.css).join(', ')]],
             review
         });
     }
