@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Adventure art</title>
+<style>body{margin:0;background:#111;color:#fff;font:14px sans-serif;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}figure{margin:0;position:relative}img{width:100%;display:block}
+.g{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.35) 1px,transparent 1px);background-size:10% 10%}
+figcaption{position:absolute;left:4px;top:2px;background:#000a;padding:2px 4px}</style></head><body>
+<script type="module">
+for (const id of ['adv-alley','adv-bridge','adv-market','adv-tower','adv-forge']) document.body.insertAdjacentHTML('beforeend', `<figure><img src="/art/${id}.webp"><div class="g"></div><figcaption>${id} (grid = 10%)</figcaption></figure>`);
+document.body.insertAdjacentHTML('beforeend', `<figure style="display:flex">${['npc-tilly','npc-kaito','npc-mori'].map(id=>`<img style="width:33%" src="/art/${id}.webp">`).join('')}</figure>`);
+</script></body></html>

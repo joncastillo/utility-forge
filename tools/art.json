@@ -1,0 +1,287 @@
+{
+  "style": "Cinematic night photograph, photorealistic, shot on 35mm, rain-soaked Japanese city street at night, wet asphalt with mirror reflections and puddles, neon light in cyan, magenta and warm amber, volumetric haze and drifting steam, falling rain streaks caught in the light, deep shadows, high dynamic range, rich detail, shallow depth of field. Fictional unbranded signage, glowing abstract kanji-like glyphs, no readable words, no logos, no watermark.",
+  "shots": [
+    {
+      "id": "title-wide",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A narrow alley in Osaka at night in heavy rain, glowing signboards stacked up both walls, paper lanterns, vending machines glowing, tangled power lines overhead, a lone figure with a clear umbrella seen from behind walking away down the middle, long empty space in the center of the frame."
+    },
+    {
+      "id": "title-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "A narrow alley in Osaka at night in heavy rain, vertical composition, glowing signboards stacked high up both walls into the misty sky, paper lanterns, a lone figure with a clear umbrella seen from behind in the lower third, empty sky area at the top."
+    },
+    {
+      "id": "ch-basics",
+      "w": 1536,
+      "h": 864,
+      "prompt": "Entrance of a back alley at night, a small vermilion shrine gate at the alley mouth, a row of glowing vending machines, a single neon sign, quiet and inviting, first step into the city."
+    },
+    {
+      "id": "ch-spacing",
+      "w": 1536,
+      "h": 864,
+      "prompt": "Interior of a tiny ramen shop seen from the rainy street through the open door, a wooden counter with evenly spaced stools, steam rising, warm light spilling onto the wet street."
+    },
+    {
+      "id": "ch-sizing",
+      "w": 1536,
+      "h": 864,
+      "prompt": "Facade of an old apartment block at night, windows of many different sizes lit in different colors, air conditioner units, rain running down, looking up from the street."
+    },
+    {
+      "id": "ch-type",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A street lined with hand-painted signboards and glowing vertical neon glyph signs of many sizes and weights, layered typography everywhere, reflections on wet ground."
+    },
+    {
+      "id": "ch-boxes",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A glass shopfront at night with rounded glass display cases, soft glowing borders, gentle shadows, a frosted glass door, rain beading on the window."
+    },
+    {
+      "id": "ch-flex",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A covered market street at night with a row of food stalls under colorful awnings lined up side by side, hanging lanterns in a row, wet tiled floor."
+    },
+    {
+      "id": "ch-grid",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A tall wall of apartment balconies forming a perfect grid at night, each balcony lit differently, laundry and plants, rain, seen straight on from across the street."
+    },
+    {
+      "id": "ch-position",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A rooftop at night with water tanks, a big billboard frame pinned on steel scaffolding, layered neon signs at different heights, the city below in the rain."
+    },
+    {
+      "id": "ch-states",
+      "w": 1536,
+      "h": 864,
+      "prompt": "Inside a glowing game arcade at night seen from the entrance, rows of cabinets, lit buttons, some lights glowing brighter, rain visible through the doorway."
+    },
+    {
+      "id": "ch-responsive",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A train station platform at night in the rain, many screens and display panels of different sizes and shapes, a train arriving with streaks of light."
+    },
+    {
+      "id": "ch-effects",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A canal in the city at night with neon reflections rippling on the water, heavy rain, glowing bokeh, motion blur of passing lights, dreamy and atmospheric."
+    },
+    {
+      "id": "ch-custom",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A craftsman's neon sign workshop at night, glowing glass tubes being bent over a flame, tools on a workbench, rain on the window behind."
+    },
+    {
+      "id": "ch-capstone",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A rooftop overlooking the whole city skyline at night in the rain, thousands of neon lights below, clouds lit from beneath, epic and triumphant."
+    },
+    {
+      "id": "game-invaders",
+      "w": 1536,
+      "h": 864,
+      "prompt": "Looking up at the night sky from a wet rooftop, storm clouds lit magenta and cyan from the city below, rain falling toward the camera, dramatic and open sky."
+    },
+    {
+      "id": "game-flexdash",
+      "w": 1536,
+      "h": 864,
+      "prompt": "An elevated train track at night in the rain seen from the front, rails stretching into the distance, neon city on both sides, speed and depth."
+    },
+    {
+      "id": "game-gridsniper",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A glass office tower at night seen straight on, a perfect grid of windows, some lit, rain streaming down the glass, a few red aircraft lights."
+    },
+    {
+      "id": "game-stopper",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A dim retro arcade corner at night, a single cabinet glowing, rain on the window behind, neon reflections on the floor, moody and calm."
+    },
+    {
+      "id": "game-mockup",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A designer's desk by a large rainy window at night, the neon city outside blurred, a drawing tablet and sketches lit by a desk lamp, cozy and focused."
+    },
+    {
+      "id": "adv-alley",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A dark back alley at night, every sign has gone dark and grey except one flickering tube, a broken neon sign hanging crooked, puddles, a mood of something waiting to be fixed."
+    },
+    {
+      "id": "adv-bridge",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A narrow footbridge over a canal at night in the rain, a gap where planks are missing in the middle, lanterns on both ends, mist over the water."
+    },
+    {
+      "id": "adv-market",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A night market alley with stalls in disarray, awnings tangled and piled up, lanterns fallen, rain, waiting to be arranged in order."
+    },
+    {
+      "id": "adv-tower",
+      "w": 1536,
+      "h": 864,
+      "prompt": "The foot of a tall neon tower at night in the rain, its giant sign dark, maintenance ladders and cables, a heavy door with a glowing keypad."
+    },
+    {
+      "id": "adv-forge",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A hidden underground neon forge at night, glowing glass tubes everywhere, a great furnace of colored light, sparks and steam, a sense of finale."
+    },
+    {
+      "id": "npc-tilly",
+      "w": 1024,
+      "h": 1024,
+      "prompt": "Portrait of a cheerful elderly woman sign painter in a rain jacket and headscarf, paint-stained hands holding a brush, standing under an awning, neon light on her face, friendly smile, looking at the camera."
+    },
+    {
+      "id": "npc-kaito",
+      "w": 1024,
+      "h": 1024,
+      "prompt": "Portrait of a young courier on a bicycle in a clear rain poncho, wet hair, earnest expression, neon reflections on his visor, looking at the camera."
+    },
+    {
+      "id": "npc-mori",
+      "w": 1024,
+      "h": 1024,
+      "prompt": "Portrait of a calm middle-aged ramen chef with a towel headband in his steaming shop, warm light, kind eyes, looking at the camera."
+    },
+    {
+      "id": "ch-basics-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "Entrance of a back alley at night, a small vermilion shrine gate at the alley mouth, a row of glowing vending machines, a single neon sign, quiet and inviting, first step into the city. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-spacing-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "Interior of a tiny ramen shop seen from the rainy street through the open door, a wooden counter with evenly spaced stools, steam rising, warm light spilling onto the wet street. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-sizing-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "Facade of an old apartment block at night, windows of many different sizes lit in different colors, air conditioner units, rain running down, looking up from the street. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-type-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "A street lined with hand-painted signboards and glowing vertical neon glyph signs of many sizes and weights, layered typography everywhere, reflections on wet ground. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-boxes-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "A glass shopfront at night with rounded glass display cases, soft glowing borders, gentle shadows, a frosted glass door, rain beading on the window. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-flex-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "A covered market street at night with a row of food stalls under colorful awnings lined up side by side, hanging lanterns in a row, wet tiled floor. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-grid-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "A tall wall of apartment balconies forming a perfect grid at night, each balcony lit differently, laundry and plants, rain, seen straight on from across the street. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-position-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "A rooftop at night with water tanks, a big billboard frame pinned on steel scaffolding, layered neon signs at different heights, the city below in the rain. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-states-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "Inside a glowing game arcade at night seen from the entrance, rows of cabinets, lit buttons, some lights glowing brighter, rain visible through the doorway. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-responsive-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "A train station platform at night in the rain, many screens and display panels of different sizes and shapes, a train arriving with streaks of light. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-effects-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "A canal in the city at night with neon reflections rippling on the water, heavy rain, glowing bokeh, motion blur of passing lights, dreamy and atmospheric. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-custom-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "A craftsman's neon sign workshop at night, glowing glass tubes being bent over a flame, tools on a workbench, rain on the window behind. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-capstone-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "A rooftop overlooking the whole city skyline at night in the rain, thousands of neon lights below, clouds lit from beneath, epic and triumphant. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-color",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A paint and dye workshop street at night, shelves of pigment jars in every color lit from behind, colored light spilling through wet glass onto the street."
+    },
+    {
+      "id": "ch-color-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "A paint and dye workshop street at night, shelves of pigment jars in every color lit from behind, colored light spilling through wet glass onto the street. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-layout",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A freight yard behind the market at night, stacked shipping crates and boxes of every size, some hidden under tarps, some spilling out of their stacks, a conveyor belt, rain."
+    },
+    {
+      "id": "ch-layout-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "A freight yard behind the market at night, stacked shipping crates and boxes of every size, some hidden under tarps, some spilling out of their stacks, a conveyor belt, rain. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "ch-a11y",
+      "w": 1536,
+      "h": 864,
+      "prompt": "A pedestrian crossing at night with tactile paving, bright clear high-contrast signal lights, an audible signal box, an umbrella sharing a crossing, welcoming and clear."
+    },
+    {
+      "id": "ch-a11y-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "A pedestrian crossing at night with tactile paving, bright clear high-contrast signal lights, an audible signal box, an umbrella sharing a crossing, welcoming and clear. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    }
+  ]
+}

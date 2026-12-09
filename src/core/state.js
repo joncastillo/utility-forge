@@ -10,12 +10,17 @@ export const state = (() => {
     }
 })();
 
+const saveListeners = new Set();
+// Called after every save (the account sync listens here).
+export const onSave = fn => saveListeners.add(fn);
+
 export function save() {
     try {
         localStorage.setItem(KEY, JSON.stringify({ ...state, unlockAll: undefined }));
     } catch {
         // Private windows can refuse storage; progress then lasts for this visit only.
     }
+    saveListeners.forEach(fn => fn());
 }
 
 export function reset() {
@@ -33,7 +38,7 @@ export function record(gameId, { score, stars }) {
 
 export const totalStars = () => Object.values(state.stars).reduce((sum, value) => sum + value, 0);
 
-const RANKS = [[0, 'Fresh Pixel'], [5, 'Utility Apprentice'], [14, 'Class Adept'], [26, 'Layout Knight'], [40, 'Style Sorcerer'], [56, 'Tailwind Archmage']];
+const RANKS = [[0, 'Fresh Pixel'], [4, 'Utility Apprentice'], [10, 'Class Adept'], [18, 'Layout Knight'], [28, 'Style Sorcerer'], [40, 'Tailwind Archmage']];
 
 export function rank() {
     const stars = totalStars();

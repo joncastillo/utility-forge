@@ -12,7 +12,8 @@ const types = {
     '.svg': 'image/svg+xml',
     '.json': 'application/json',
     '.png': 'image/png',
-    '.glb': 'model/gltf-binary'
+    '.glb': 'model/gltf-binary',
+    '.webmanifest': 'application/manifest+json'
 };
 // Only these parts of node_modules are served: the Tailwind compiler and three.js.
 const aliases = { '/vendor/tailwindcss-browser.js': 'node_modules/@tailwindcss/browser/dist/index.global.js' };
@@ -34,6 +35,12 @@ function resolve(pathname) {
 
 http.createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost');
+    // Accounts live on the deployed site (worker/index.js). Locally, say so; progress stays in the browser.
+    if (url.pathname.startsWith('/api/')) {
+        response.writeHead(200, { 'Content-Type': 'application/json' });
+        response.end(JSON.stringify({ username: null, local: true }));
+        return;
+    }
     const relative = resolve(decodeURIComponent(url.pathname));
     const file = path.join(root, relative);
     if (!relative || !file.startsWith(root + path.sep)) {

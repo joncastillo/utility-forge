@@ -6,6 +6,10 @@ const root = __dirname;
 const dist = path.join(root, 'dist');
 const copies = [
     ['index.html', 'index.html'],
+    ['manifest.webmanifest', 'manifest.webmanifest'],
+    ['icons', 'icons'],
+    ['art', 'art'],
+    ['audio', 'audio'],
     ['css', 'css'],
     ['data', 'data'],
     ['src', 'src'],

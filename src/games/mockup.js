@@ -80,38 +80,38 @@ export default async function mockup(shell, game, api) {
             : shuffle([...answers, ...decoysFor(answers, baseTokens)]).map(token => ({ text: token, token }));
 
         shell.body.innerHTML = `
-<div class="flex h-full flex-col bg-[radial-gradient(ellipse_at_top,#151a45,#04040c_70%)]">
-  <div class="flex items-center gap-4 border-b border-white/5 px-5 py-3">
-    <div class="min-w-0 flex-1">
+<div class="flex h-full flex-col bg-void-950/60">
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/5 px-4 py-2 sm:px-5 sm:py-3">
+    <div class="min-w-0 basis-full sm:flex-1 sm:basis-0">
       <p class="text-xs font-bold tracking-[0.25em] text-neon-gold uppercase">Build ${levelIndex + 1} &middot; ${esc(level.title)}</p>
-      <p class="mt-0.5 text-sm text-slate-300">${esc(level.brief)}</p>
+      <p class="mt-0.5 line-clamp-2 text-sm text-slate-300 sm:line-clamp-none">${esc(level.brief)}</p>
     </div>
-    ${level.widths ? `<div class="flex gap-1.5" data-widths>${sizes.map((size, i) => `<button data-width="${i}" class="rounded-lg border border-white/10 px-2.5 py-1.5 font-mono text-xs">${size.w}px <span data-wmark="${i}" class="text-slate-500">?</span></button>`).join('')}</div>` : ''}
-    <button data-ghost-toggle class="rounded-lg border border-white/15 px-3 py-1.5 text-sm hover:bg-white/10">Ghost <kbd class="ml-1 rounded bg-white/10 px-1.5 text-xs">G</kbd></button>
-    <div class="w-44">
-      <div class="flex items-baseline justify-between"><span class="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Match</span><span data-pct class="font-mono text-2xl font-black tabular-nums">0%</span></div>
+    ${level.widths ? `<div class="flex gap-1.5" data-widths>${sizes.map((size, i) => `<button data-width="${i}" class="min-h-10 rounded-lg border border-white/10 px-2.5 py-1.5 font-mono text-xs">${size.w}px <span data-wmark="${i}" class="text-slate-500">?</span></button>`).join('')}</div>` : ''}
+    <button data-ghost-toggle class="min-h-10 rounded-lg border border-white/15 px-3 py-1.5 text-sm hover:bg-white/10">Ghost <kbd class="ml-1 rounded bg-white/10 px-1.5 text-xs">G</kbd></button>
+    <div class="min-w-28 flex-1 sm:w-44 sm:flex-none">
+      <div class="flex items-baseline justify-between"><span class="text-xs font-bold tracking-widest text-slate-400 uppercase">Match</span><span data-pct class="font-mono text-2xl font-black tabular-nums">0%</span></div>
       <div class="h-2.5 overflow-hidden rounded-full bg-white/10"><div data-bar class="h-full w-0 rounded-full bg-linear-to-r from-neon-pink via-neon-gold to-neon-lime transition-[width] duration-300"></div></div>
     </div>
   </div>
-  <div class="grid min-h-0 flex-1 grid-cols-2 gap-4 p-4">
+  <div class="grid min-h-0 flex-1 grid-cols-2 gap-2 p-2 sm:gap-4 sm:p-4">
     <div class="flex min-h-0 flex-col"><p class="mb-1.5 text-xs font-bold tracking-widest text-slate-400 uppercase">Target</p><div data-pane="target" class="mock-pane"></div></div>
     <div class="flex min-h-0 flex-col"><p class="mb-1.5 text-xs font-bold tracking-widest text-neon-cyan uppercase">Your build <span data-preview class="ml-2 hidden rounded bg-neon-gold px-1.5 text-void-950 normal-case tracking-normal">preview</span></p><div data-pane="yours" class="mock-pane"></div></div>
   </div>
-  <div class="grid max-h-[42%] min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-4 overflow-y-auto border-t border-white/10 bg-void-900/95 px-5 py-4">
+  <div class="grid max-h-[52%] min-h-0 grid-cols-[minmax(0,1fr)] gap-3 overflow-y-auto overscroll-contain border-t border-white/10 bg-void-900/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-h-[42%] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] sm:gap-4 sm:px-5 sm:py-4">
     <div>
       ${forge
         ? '<p class="mb-1 text-xs font-bold tracking-widest text-neon-gold uppercase">Your CSS</p><textarea data-css spellcheck="false" class="h-40 w-full resize-none rounded-xl border-2 border-neon-gold/30 bg-black/50 p-3 font-mono text-sm text-amber-100 outline-none focus:border-neon-gold"></textarea>'
         : `<div class="flex flex-col gap-2">${slots.map(([name, label]) => `
         <label class="block"><span class="mb-0.5 block text-xs font-bold tracking-widest text-slate-400 uppercase">${esc(label)}</span>
-          <input data-slot="${name}" class="w-full rounded-xl border-2 border-white/10 bg-black/50 px-3 py-2 font-mono text-sm text-white outline-none focus:border-neon-cyan" placeholder="click runes, or type classes" spellcheck="false" autocomplete="off" autocapitalize="off"></label>`).join('')}</div>`}
+          <input data-slot="${name}" enterkeyhint="done" class="h-11 w-full rounded-xl border-2 border-white/10 bg-black/50 px-3 font-mono text-sm sm:h-auto sm:py-2 text-white outline-none focus:border-neon-cyan" placeholder="tap runes, or type classes" spellcheck="false" autocomplete="off" autocapitalize="off"></label>`).join('')}</div>`}
       <div class="mt-3 flex gap-2">
-        <button data-hint class="rounded-lg border border-neon-gold/40 px-3 py-1.5 text-sm text-neon-gold hover:bg-neon-gold/10">Reveal one (+20s)</button>
-        <button data-clear class="rounded-lg border border-white/10 px-3 py-1.5 text-sm text-slate-400 hover:bg-white/10">Clear</button>
+        <button data-hint class="min-h-10 rounded-lg border border-neon-gold/40 px-3 py-1.5 text-sm text-neon-gold hover:bg-neon-gold/10">Reveal one (+20s)</button>
+        <button data-clear class="min-h-10 rounded-lg border border-white/10 px-3 py-1.5 text-sm text-slate-400 hover:bg-white/10">Clear</button>
       </div>
     </div>
     <div>
-      <p class="mb-1 text-xs font-bold tracking-widest text-neon-gold uppercase">Rune pouch <span class="font-normal tracking-normal text-slate-400 normal-case">${forge ? 'click to insert at the cursor' : '&middot; hover to preview &middot; click to cast into <b data-into class="text-neon-cyan"></b>'}</span></p>
-      <div data-pouch class="flex flex-wrap gap-1.5">${pouch.map((item, i) => `<button data-chip="${i}" class="rounded-lg border border-white/10 bg-black/40 px-2.5 py-1 font-mono text-sm text-slate-200 transition hover:-translate-y-0.5 hover:border-neon-gold">${esc(item.text)}</button>`).join('')}</div>
+      <p class="mb-1 text-xs font-bold tracking-widest text-neon-gold uppercase">Rune pouch <span class="font-normal tracking-normal text-slate-400 normal-case">${forge ? 'click to insert at the cursor' : '&middot; <span class="keys-only">hover to preview &middot; click</span><span class="touch-only">tap</span> to cast into <b data-into class="text-neon-cyan"></b>'}</span></p>
+      <div data-pouch class="flex flex-wrap gap-1.5">${pouch.map((item, i) => `<button data-chip="${i}" class="min-h-10 rounded-lg border border-white/10 bg-black/40 px-3 py-1 font-mono text-sm sm:min-h-0 sm:px-2.5 text-slate-200 transition hover:-translate-y-0.5 hover:border-neon-gold">${esc(item.text)}</button>`).join('')}</div>
       <pre data-wrote class="mt-3 max-h-28 overflow-auto rounded-lg bg-black/40 p-2 font-mono text-xs text-indigo-200"></pre>
     </div>
   </div>

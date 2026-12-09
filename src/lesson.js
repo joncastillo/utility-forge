@@ -8,22 +8,22 @@ export function runLesson(root, chapter, number) {
     const steps = chapter.lesson;
     let index = 0;
     const el = h(`
-<section class="absolute inset-0 z-30 grid place-items-center overflow-y-auto bg-void-950/85 p-6 backdrop-blur-md">
-  <div class="animate-pop flex w-full max-w-5xl flex-col rounded-3xl border border-white/10 bg-void-900 shadow-2xl" style="--accent:${chapter.color}">
-    <header class="flex items-center gap-4 border-b border-white/10 px-6 py-4">
-      <div class="grid size-11 place-items-center rounded-xl font-display text-lg font-black text-void-950" style="background:${chapter.color}">${number}</div>
+<section class="absolute inset-0 z-30 grid grid-cols-[minmax(0,1fr)] justify-items-center overflow-y-auto overscroll-contain bg-void-950/85 backdrop-blur-md sm:place-items-center sm:p-6">
+  <div class="animate-pop flex min-h-full w-full max-w-5xl flex-col bg-void-900 shadow-2xl sm:min-h-0 sm:rounded-3xl sm:border sm:border-white/10" style="--accent:${chapter.color}">
+    <header class="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-void-900/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur sm:static sm:gap-4 sm:rounded-t-3xl sm:px-6 sm:py-4">
+      <div class="grid size-10 shrink-0 place-items-center rounded-xl font-display text-lg font-black text-void-950 sm:size-11" style="background:${chapter.color}">${number}</div>
       <div class="min-w-0 flex-1">
         <p class="text-xs font-bold tracking-[0.25em] text-slate-400 uppercase">Lesson</p>
-        <h2 class="truncate text-xl font-bold">${esc(chapter.title)}</h2>
+        <h2 class="truncate text-lg font-bold sm:text-xl">${esc(chapter.title)}</h2>
       </div>
-      <div data-dots class="flex gap-1.5"></div>
-      <button data-act="close" class="ml-3 rounded-lg border border-white/15 px-3 py-1.5 text-sm text-slate-300 hover:bg-white/10">Close <kbd class="ml-1 rounded bg-white/10 px-1.5 text-xs">Esc</kbd></button>
+      <div data-dots class="hidden gap-1.5 sm:flex"></div>
+      <button data-act="close" aria-label="Close lesson" class="grid size-11 shrink-0 place-items-center rounded-xl border border-white/15 text-slate-300 hover:bg-white/10 sm:ml-3 sm:flex sm:h-auto sm:w-auto sm:gap-1 sm:rounded-lg sm:px-3 sm:py-1.5 sm:text-sm"><span class="text-xl leading-none sm:hidden">&times;</span><span class="hidden sm:inline">Close</span><kbd class="hidden rounded bg-white/10 px-1.5 text-xs sm:inline">Esc</kbd></button>
     </header>
-    <div data-step class="grid min-h-[26rem] gap-6 p-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"></div>
-    <footer class="flex items-center gap-3 border-t border-white/10 px-6 py-4">
-      <button data-act="prev" class="rounded-xl border border-white/15 px-4 py-2.5 font-semibold hover:bg-white/10 disabled:opacity-30">&larr; Back</button>
-      <p class="flex-1 text-center text-sm text-slate-500">Click the chips to try classes. <kbd class="rounded bg-white/10 px-1.5 text-xs">&larr;</kbd> <kbd class="rounded bg-white/10 px-1.5 text-xs">&rarr;</kbd> to move between cards.</p>
-      <button data-act="next" class="rounded-xl px-5 py-2.5 font-bold text-void-950 hover:brightness-110" style="background:${chapter.color}">Next &rarr;</button>
+    <div data-step class="grid flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 p-4 sm:p-6 lg:min-h-[26rem] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_1fr] lg:gap-6"></div>
+    <footer class="sticky bottom-0 z-10 flex items-center gap-3 border-t border-white/10 bg-void-900/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:rounded-b-3xl sm:px-6 sm:py-4">
+      <button data-act="prev" aria-label="Previous card" class="h-12 rounded-xl border border-white/15 px-4 font-semibold hover:bg-white/10 disabled:opacity-30 sm:h-auto sm:py-2.5">&larr;<span class="hidden sm:inline"> Back</span></button>
+      <p class="flex-1 text-center text-sm text-slate-500"><span data-progress class="font-mono sm:hidden"></span><span class="hidden sm:inline"><span class="touch-only">Tap the chips to try classes.</span><span class="keys-only">Click the chips to try classes. <kbd class="rounded bg-white/10 px-1.5 text-xs">&larr;</kbd> <kbd class="rounded bg-white/10 px-1.5 text-xs">&rarr;</kbd> to move between cards.</span></span></p>
+      <button data-act="next" class="h-12 rounded-xl px-5 font-bold text-void-950 hover:brightness-110 sm:h-auto sm:py-2.5" style="background:${chapter.color}">Next &rarr;</button>
     </footer>
   </div>
 </section>`);
@@ -45,24 +45,24 @@ export function runLesson(root, chapter, number) {
             const demo = step.demo;
             $('[data-dots]').innerHTML = steps.map((_, i) => `<span class="h-2 rounded-full transition-all ${i === index ? 'w-6' : 'w-2 bg-white/20'}" style="${i === index ? `background:${chapter.color}` : ''}"></span>`).join('');
             $('[data-step]').innerHTML = `
-<div class="flex flex-col">
+<div class="lg:col-start-1 lg:row-start-1">
   <p class="text-xs font-bold tracking-widest text-slate-500 uppercase">Card ${index + 1} of ${steps.length}</p>
-  <h3 class="mt-1 mb-3 text-3xl font-black">${esc(step.title)}</h3>
-  <p class="lesson-text text-lg leading-relaxed text-slate-300">${step.text}</p>
-  <div class="mt-auto pt-6">
-    <p class="mb-1 text-xs font-bold tracking-widest text-slate-500 uppercase">CSS that Tailwind wrote</p>
-    <pre data-css class="max-h-56 min-h-24 overflow-auto rounded-xl border border-white/5 bg-black/40 p-3 font-mono text-sm leading-relaxed text-indigo-200"></pre>
-  </div>
+  <h3 class="mt-1 mb-2 text-2xl leading-tight font-black sm:mb-3 sm:text-3xl">${esc(step.title)}</h3>
+  <p class="lesson-text text-base leading-relaxed text-slate-300 sm:text-lg">${step.text}</p>
 </div>
-<div class="flex min-w-0 flex-col gap-3">
+<div class="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
   <div class="rounded-2xl border border-white/10 bg-black/30 p-2">
-    <div data-resize class="${demo.resizable ? 'lesson-resize' : ''} lesson-stage rounded-xl p-5" style="${demo.resizable ? 'width: 100%' : ''}">${demo.html}</div>
+    <div data-resize class="${demo.resizable ? 'lesson-resize' : ''} lesson-stage overflow-hidden rounded-xl p-4 sm:p-5" style="${demo.resizable ? 'width: 100%' : ''}">${demo.html}</div>
     ${demo.resizable ? '<p class="mt-1 text-center text-xs text-slate-400">Drag the bottom-right corner to resize: <b data-width class="font-mono text-neon-cyan"></b></p>' : ''}
   </div>
-  <p class="font-mono text-sm text-slate-400">class="<span data-classes class="text-white"></span>"</p>
+  <p class="font-mono text-sm break-words text-slate-400">class="<span data-classes class="text-white"></span>"</p>
   <div class="flex flex-col gap-2">${demo.groups.map((group, g) => `
-    <div class="flex flex-wrap gap-1.5">${group.map((option, o) => `<button data-g="${g}" data-o="${o}" class="rounded-lg border border-white/10 bg-black/30 px-2.5 py-1 font-mono text-sm text-slate-300 transition hover:border-white/40">${option ? esc(option) : '<span class="text-slate-500">none</span>'}</button>`).join('')}</div>`).join('')}
+    <div class="flex flex-wrap gap-1.5">${group.map((option, o) => `<button data-g="${g}" data-o="${o}" class="min-h-10 rounded-lg border border-white/10 bg-black/30 px-3 py-1.5 font-mono text-sm text-slate-300 transition hover:border-white/40 sm:min-h-0 sm:px-2.5 sm:py-1">${option ? esc(option) : '<span class="text-slate-500">none</span>'}</button>`).join('')}</div>`).join('')}
   </div>
+</div>
+<div class="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-end">
+  <p class="mb-1 text-xs font-bold tracking-widest text-slate-500 uppercase">CSS that Tailwind wrote</p>
+  <pre data-css class="max-h-56 min-h-24 overflow-auto rounded-xl border border-white/5 bg-black/40 p-3 font-mono text-sm leading-relaxed text-indigo-200"></pre>
 </div>`;
             const target = $('[data-step] [data-demo]');
             const base = target.getAttribute('class') || '';
@@ -101,6 +101,8 @@ export function runLesson(root, chapter, number) {
                 resizeObserver.observe(stage);
             }
             $('[data-act="prev"]').disabled = index === 0;
+            $('[data-progress]').textContent = `${index + 1} / ${steps.length}`;
+            el.scrollTop = 0;
             $('[data-act="next"]').innerHTML = index === steps.length - 1 ? 'Finish lesson &check;' : 'Next &rarr;';
         }
 

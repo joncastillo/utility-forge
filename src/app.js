@@ -5,6 +5,8 @@ import { h, esc, ticker, starsHtml, toast, createShell } from './core/ui.js';
 import { sfx } from './core/sfx.js';
 import { fx } from './core/fx.js';
 import { runLesson } from './lesson.js';
+import { GAME_TYPES } from './games/registry.js';
+import { account, resume as resumeAccount, openAccount, onAccountChange } from './core/account.js';
 
 const root = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -12,33 +14,7 @@ window.__autotest = params.has('autotest');
 if (params.has('unlock') || window.__autotest) state.unlockAll = true;
 sfx.setMuted(!!state.muted || window.__autotest);
 
-export const GAME_TYPES = {
-    invaders: {
-        load: () => import('./games/invaders.js'), name: 'Class Invaders', icon: '&#128126;', accent: 'neon-pink',
-        how: 'Enemies carry CSS or a plain request. Type a class that does the same and press Enter to fire.',
-        stats: [{ id: 'score', label: 'Score' }, { id: 'combo', label: 'Combo' }, { id: 'shields', label: 'Shields' }]
-    },
-    flexdash: {
-        load: () => import('./games/flexdash.js'), name: 'Flex Dash', icon: '&#9889;', accent: 'neon-lime',
-        how: 'Walls rush at your crew. Hit the hotkeys to change the flex classes so every block fits its hole.',
-        stats: [{ id: 'score', label: 'Score' }, { id: 'walls', label: 'Walls' }, { id: 'lives', label: 'Lives' }]
-    },
-    gridsniper: {
-        load: () => import('./games/gridsniper.js'), name: 'Grid Sniper', icon: '&#127919;', accent: 'neon-violet',
-        how: 'Type col and row classes to land the tile exactly on the target, as many as you can before time runs out.',
-        stats: [{ id: 'score', label: 'Score' }, { id: 'hits', label: 'Hits' }, { id: 'streak', label: 'Streak' }]
-    },
-    stopper: {
-        load: () => import('./games/scalestopper.js'), name: 'Scale Stopper', icon: '&#9201;', accent: 'neon-gold',
-        how: 'A value runs up and down the scale. Press Space at the right moment. Reflexes plus knowing the scale.',
-        stats: [{ id: 'round', label: 'Round' }, { id: 'perfect', label: 'Perfect' }, { id: 'score', label: 'Score' }]
-    },
-    mockup: {
-        load: () => import('./games/mockup.js'), name: 'Mockup Rush', icon: '&#127912;', accent: 'neon-cyan',
-        how: 'Rebuild the target design against the clock. Hover runes to preview, click to cast, G to overlay the target.',
-        stats: [{ id: 'level', label: 'Build' }, { id: 'time', label: 'Time' }, { id: 'match', label: 'Match' }]
-    }
-};
+export { GAME_TYPES };
 
 const chapterStars = index => {
     const games = CHAPTERS[index].games;
@@ -58,7 +34,7 @@ async function buildHub() {
     root.append(hubLayer);
     let createHub = null;
     try {
-        ({ createHub } = await import('./hub.js'));
+        ({ createHub } = await import('./city.js'));
     } catch (error) {
         console.warn('3D map unavailable', error);
     }
@@ -68,20 +44,19 @@ async function buildHub() {
     }) || flatHub();
     hud = h(`
 <div class="pointer-events-none absolute inset-0 z-10">
-  <div class="pointer-events-auto absolute top-4 left-5 flex items-center gap-3">
-    <div class="grid size-11 place-items-center rounded-2xl bg-linear-to-br from-neon-cyan to-neon-violet text-xl font-black text-void-950 shadow-[0_0_24px_rgba(94,242,255,0.5)]">U</div>
-    <div>
-      <p class="text-lg leading-tight font-black tracking-wide">UTILITY FORGE</p>
-      <p data-rank class="text-xs text-slate-400"></p>
+  <div class="pointer-events-auto absolute inset-x-0 top-0 flex items-center gap-2 bg-linear-to-b from-void-950/80 to-transparent px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-6 sm:gap-3 sm:bg-none sm:px-5 sm:pt-4">
+    <div class="grid size-10 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-neon-cyan to-neon-violet text-xl font-black text-void-950 shadow-[0_0_24px_rgba(94,242,255,0.5)] sm:size-11">U</div>
+    <div class="min-w-0 flex-1">
+      <p class="truncate text-base leading-tight font-black tracking-wide sm:text-lg">UTILITY FORGE</p>
+      <p data-rank class="truncate text-xs text-slate-400"></p>
     </div>
+    <div class="flex h-11 items-center rounded-xl border border-white/10 bg-void-900/80 px-3 font-mono text-sm whitespace-nowrap backdrop-blur"><span class="text-neon-gold">&#9733;</span>&nbsp;<span data-total></span></div>
+    <button data-act="account" class="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-void-900/80 px-3 text-sm backdrop-blur hover:bg-white/10" title="Account: save your progress across devices"></button>
+    <button data-act="mute" class="grid h-11 min-w-11 place-items-center rounded-xl border border-white/10 bg-void-900/80 px-3 text-sm backdrop-blur hover:bg-white/10" title="Sound (M)"></button>
+    <button data-act="reset" aria-label="Reset progress" class="grid h-11 min-w-11 place-items-center rounded-xl border border-white/10 bg-void-900/80 px-3 text-sm text-slate-400 backdrop-blur hover:bg-white/10"><span class="sm:hidden">&#8634;</span><span class="hidden sm:inline">Reset</span></button>
   </div>
-  <div class="pointer-events-auto absolute top-4 right-5 flex items-center gap-2">
-    <div class="rounded-xl border border-white/10 bg-void-900/80 px-3 py-1.5 font-mono text-sm backdrop-blur"><span class="text-neon-gold">&#9733;</span> <span data-total></span></div>
-    <button data-act="mute" class="rounded-xl border border-white/10 bg-void-900/80 px-3 py-1.5 text-sm backdrop-blur hover:bg-white/10" title="Sound (M)"></button>
-    <button data-act="reset" class="rounded-xl border border-white/10 bg-void-900/80 px-3 py-1.5 text-sm text-slate-400 backdrop-blur hover:bg-white/10">Reset</button>
-  </div>
-  <aside data-card class="pointer-events-auto absolute top-20 right-5 bottom-16 flex w-[25rem] max-w-[calc(100%-2.5rem)] flex-col"></aside>
-  <p class="absolute bottom-4 left-5 text-sm text-slate-400"><kbd class="rounded bg-white/10 px-1.5">&larr;</kbd> <kbd class="rounded bg-white/10 px-1.5">&rarr;</kbd> choose an island &middot; <kbd class="rounded bg-white/10 px-1.5">Enter</kbd> play next &middot; <kbd class="rounded bg-white/10 px-1.5">L</kbd> lesson &middot; <kbd class="rounded bg-white/10 px-1.5">1</kbd>-<kbd class="rounded bg-white/10 px-1.5">3</kbd> a game</p>
+  <aside data-card class="pointer-events-auto absolute inset-x-0 bottom-0 flex max-h-[56dvh] flex-col sm:inset-x-auto sm:top-20 sm:right-5 sm:bottom-16 sm:max-h-none sm:w-[25rem] sm:max-w-[calc(100%-2.5rem)]"></aside>
+  <p class="keys-only absolute bottom-4 left-5 hidden text-sm text-slate-400 sm:block"><kbd class="rounded bg-white/10 px-1.5">&larr;</kbd> <kbd class="rounded bg-white/10 px-1.5">&rarr;</kbd> choose a district &middot; <kbd class="rounded bg-white/10 px-1.5">Enter</kbd> play next &middot; <kbd class="rounded bg-white/10 px-1.5">L</kbd> lesson &middot; <kbd class="rounded bg-white/10 px-1.5">1</kbd>-<kbd class="rounded bg-white/10 px-1.5">3</kbd> a game</p>
 </div>`);
     hubLayer.append(hud);
     hud.addEventListener('click', onHudClick);
@@ -123,7 +98,11 @@ function renderHud() {
     const current = rank();
     hud.querySelector('[data-rank]').innerHTML = `${esc(current.title)}${current.next ? ` &middot; ${current.next.at - current.stars} &#9733; to ${esc(current.next.title)}` : ''}`;
     hud.querySelector('[data-total]').textContent = `${current.stars} / ${CHAPTERS.reduce((sum, chapter) => sum + chapter.games.length * 3, 0)}`;
-    hud.querySelector('[data-act="mute"]').innerHTML = sfx.muted ? '&#128263; Off' : '&#128266; On';
+    hud.querySelector('[data-act="mute"]').innerHTML = `${sfx.muted ? '&#128263;' : '&#128266;'}<span class="sr-only sm:not-sr-only sm:ml-1">${sfx.muted ? 'Off' : 'On'}</span>`;
+    const who = hud.querySelector('[data-act="account"]');
+    who.innerHTML = account.username ? `<span class="grid size-6 place-items-center rounded-full bg-neon-lime text-xs font-black text-void-950">${esc(account.username[0].toUpperCase())}</span><span class="hidden max-w-24 truncate sm:inline">${esc(account.username)}</span>` : '<span aria-hidden="true">&#128100;</span><span class="hidden sm:inline">Sign in</span>';
+    who.setAttribute('aria-label', account.username ? `Account: ${account.username}` : 'Sign in to save your progress');
+    hud.querySelector('[data-act="mute"]').setAttribute('aria-label', sfx.muted ? 'Sound off' : 'Sound on');
     renderCard();
 }
 
@@ -143,16 +122,16 @@ function renderCard() {
     const lessonDone = !!state.lessons[chapter.id];
     const next = nextGameIndex(chapter);
     card.innerHTML = `
-<div class="animate-rise flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-white/10 bg-void-900/85 shadow-2xl backdrop-blur-md">
-  <div class="relative overflow-hidden px-6 pt-5 pb-4">
+<div class="animate-rise flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-3xl border border-b-0 border-white/10 bg-void-900/90 shadow-2xl backdrop-blur-md sm:rounded-3xl sm:border-b sm:bg-void-900/85">
+  <div class="mx-auto mt-2 h-1 w-10 rounded-full bg-white/20 sm:hidden"></div>
+  <div class="relative overflow-hidden px-5 pt-3 pb-3 sm:px-6 sm:pt-5 sm:pb-4">
     <div class="absolute -top-16 -right-10 size-48 rounded-full opacity-25 blur-3xl" style="background:${chapter.color}"></div>
     <p class="text-xs font-bold tracking-[0.25em] uppercase" style="color:${chapter.color}">Chapter ${index + 1} of ${CHAPTERS.length}</p>
-    <h2 class="mt-1 text-3xl leading-tight font-black">${esc(chapter.title)}</h2>
-    <p class="mt-1.5 text-slate-300">${esc(chapter.blurb)}</p>
+    <p class="mt-1 text-sm text-slate-300 sm:mt-1.5 sm:text-base">${esc(chapter.blurb)}</p>
     ${chapterCleared(chapter) ? '<p class="mt-2 inline-block rounded-full bg-neon-lime/15 px-2.5 py-0.5 text-xs font-bold text-neon-lime">Cleared</p>' : ''}
   </div>
   ${open ? `
-  <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pb-4">
+  <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
     <button data-lesson class="group flex items-center gap-3 rounded-2xl border p-3 text-left transition hover:bg-white/5 ${lessonDone ? 'border-white/10' : 'border-white/40 animate-glow'}">
       <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-2xl">&#128214;</span>
       <span class="min-w-0 flex-1"><span class="block font-bold">Lesson <kbd class="ml-1 rounded bg-white/10 px-1.5 text-xs font-normal">L</kbd></span><span class="block text-sm text-slate-400">${chapter.lesson.length} interactive cards</span></span>
@@ -167,12 +146,12 @@ function renderCard() {
       <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-2xl">${type.icon}</span>
       <span class="min-w-0 flex-1">
         <span class="flex items-center gap-2"><span class="truncate font-bold">${esc(game.title)}</span>${locked ? '' : `<kbd class="rounded bg-white/10 px-1.5 text-xs">${g + 1}</kbd>`}</span>
-        <span class="mt-0.5 block text-xs leading-snug text-slate-400">${esc(type.how)}</span>
+        <span class="mt-0.5 line-clamp-2 text-xs leading-snug text-slate-400 sm:line-clamp-none">${esc(type.how)}</span>
         <span class="mt-1 flex items-center gap-2">${starsHtml(stars, 3, 'text-base')}${state.best[game.id] ? `<span class="font-mono text-xs text-slate-500">best ${state.best[game.id].toLocaleString()}</span>` : ''}</span>
       </span>
     </button>`;
     }).join('')}
-    ${lessonDone ? '' : '<p class="px-2 text-center text-xs text-slate-500">Read the lesson to unlock the games.</p>'}
+    ${lessonDone ? '' : '<p class="px-2 text-center text-xs text-slate-500">Read the lesson to unlock the game.</p>'}
   </div>` : `
   <div class="grid flex-1 place-items-center p-6 text-center">
     <div><p class="text-5xl">&#128274;</p><p class="mt-3 font-bold">Locked</p><p class="mt-1 text-sm text-slate-400">Clear chapter ${index}, <b>${esc(CHAPTERS[index - 1].title)}</b>: read its lesson and earn at least one star in each of its games.</p></div>
@@ -184,6 +163,16 @@ function onHudClick(event) {
     if (busy) return;
     const act = event.target.closest('[data-act]')?.dataset.act;
     if (act === 'mute') toggleMute();
+    if (act === 'account') {
+        busy = true;
+        sfx.open();
+        openAccount(root).then(() => {
+            busy = false;
+            hub.refresh();
+            renderHud();
+        });
+        return;
+    }
     if (act === 'reset' && confirm('Erase all your stars and progress?')) {
         reset();
         hub.select(0);
@@ -250,7 +239,7 @@ async function openLesson(index) {
     if (result === 'done' && !state.lessons[chapter.id]) {
         state.lessons[chapter.id] = true;
         save();
-        toast(`<b>Lesson complete.</b> The ${chapter.games.length} games of <b>${esc(chapter.title)}</b> are open.`, 'gold');
+        toast(`<b>Lesson complete.</b> <b>${esc(chapter.games[0]?.title || chapter.title)}</b> is open.`, 'gold');
     }
     hub.refresh();
     renderHud();
@@ -270,7 +259,22 @@ async function play(chapterIndex, gameIndex, { bot = false } = {}) {
     hubLayer.classList.add('hidden');
     const wasOpen = CHAPTERS.map((_, index) => isOpen(index));
 
-    const shell = createShell(root, { title: game.title, subtitle: `Chapter ${chapterIndex + 1} · ${type.name}`, accent: type.accent, stats: type.stats });
+    let module;
+    try {
+        module = await type.load();
+    } catch (error) {
+        console.warn('game failed to load', error);
+        toast('This game could not be loaded. Check your connection and try again.', 'pink');
+        hubLayer.classList.remove('hidden');
+        hub.resume();
+        busy = false;
+        return null;
+    }
+    const shell = createShell(root, { title: game.title, subtitle: `Chapter ${chapterIndex + 1} · ${chapter.title}`, accent: type.accent, stats: module.meta?.stats || type.stats });
+    // The chapter's district, dimmed, behind every game.
+    shell.el.style.backgroundImage = `linear-gradient(rgba(4,4,12,0.78), rgba(4,4,12,0.9)), url(/art/ch-${chapter.id}${innerWidth / innerHeight < 0.9 ? '-tall' : ''}.webp)`;
+    shell.el.style.backgroundSize = 'cover';
+    shell.el.style.backgroundPosition = 'center';
     shell.destroyed = false;
     const stops = [];
     let hooks = null;
@@ -304,9 +308,8 @@ async function play(chapterIndex, gameIndex, { bot = false } = {}) {
     };
 
     let botStop = null;
-    const module = await type.load();
     const running = module.default(shell, game, api);
-    if (bot) botStop = startBot(game, shell, () => hooks);
+    if (bot) botStop = startBot(game, shell, () => hooks, module.bot);
     const result = await Promise.race([running, interrupted]);
     botStop?.();
 
@@ -358,23 +361,27 @@ function title() {
     const current = rank();
     const started = Object.keys(state.lessons).length > 0;
     const el = h(`
-<div data-title class="absolute inset-0 z-20 grid place-items-center bg-[radial-gradient(ellipse_at_center,rgba(4,4,12,0.2),rgba(4,4,12,0.85)_75%)] text-center">
+<div data-title class="absolute inset-0 z-20 grid place-items-center bg-[radial-gradient(ellipse_at_center,rgba(4,4,12,0.15),rgba(4,4,12,0.7)_80%)] px-6 text-center">
   <div class="animate-pop">
-    <p class="mb-3 text-sm font-bold tracking-[0.5em] text-neon-cyan uppercase">Learn Tailwind CSS by playing</p>
-    <h1 class="bg-linear-to-b from-white via-neon-cyan to-neon-violet bg-clip-text text-7xl font-black tracking-tight text-transparent drop-shadow-[0_0_40px_rgba(94,242,255,0.35)] md:text-8xl">UTILITY<br>FORGE</h1>
-    <p class="mx-auto mt-5 max-w-xl text-lg text-slate-300">${CHAPTERS.length} chapters from your very first class to custom variants. Five kinds of skill games: shoot, dash, snipe, time and build.</p>
-    <button data-start class="mt-8 rounded-2xl bg-neon-cyan px-10 py-4 text-xl font-black text-void-950 shadow-[0_0_40px_rgba(94,242,255,0.55)] transition hover:scale-105">${started ? 'Continue' : 'Start'} <kbd class="ml-2 rounded bg-void-950/20 px-2 text-sm">Enter</kbd></button>
-    ${started ? `<p class="mt-4 text-sm text-slate-400">${esc(current.title)} &middot; ${current.stars} &#9733;</p>` : ''}
+    <p class="mb-4 text-xs font-bold tracking-[0.5em] text-neon-cyan uppercase drop-shadow sm:text-sm">Learn Tailwind CSS by playing</p>
+    <h1 class="bg-linear-to-b from-white via-white to-neon-cyan bg-clip-text text-6xl leading-[0.9] font-black tracking-tight text-transparent drop-shadow-[0_0_40px_rgba(94,242,255,0.45)] sm:text-8xl">UTILITY<br>FORGE</h1>
+    <p class="mx-auto mt-5 max-w-md text-base text-slate-200 drop-shadow sm:max-w-xl sm:text-lg">${CHAPTERS.length} districts of a rain-soaked city, from your very first class to custom variants. Shoot, dash, snipe, time and build your way through.</p>
+    <button data-start class="mt-8 min-h-14 rounded-2xl bg-neon-cyan px-10 py-4 text-xl font-black text-void-950 shadow-[0_0_40px_rgba(94,242,255,0.55)] transition hover:scale-105 active:scale-95">${started ? 'Continue' : 'Start'} <kbd class="ml-2 rounded bg-void-950/20 px-2 text-sm">Enter</kbd></button>
+    ${started ? `<p class="mt-4 text-sm text-slate-300">${esc(current.title)} &middot; ${current.stars} &#9733;</p>` : ''}
   </div>
 </div>`);
     hubLayer.append(el);
     hud.classList.add('hidden');
+    hub.setChrome?.(false);
+    hub.backdrop?.(innerWidth / innerHeight < 0.9 ? '/art/title-tall.webp' : '/art/title-wide.webp');
     return new Promise(resolve => {
         const go = () => {
             document.removeEventListener('keydown', onKey);
             sfx.open();
             el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350 }).onfinish = () => el.remove();
             hud.classList.remove('hidden');
+            hub.setChrome?.(true);
+            hub.backdrop?.();
             resolve();
         };
         const onKey = event => {
@@ -390,7 +397,7 @@ function title() {
 
 // ---------------------------------------------------------------- self-test bots
 
-function startBot(game, shell, getHooks) {
+function startBot(game, shell, getHooks, moduleBot) {
     let stopped = false;
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     (async () => {
@@ -402,7 +409,10 @@ function startBot(game, shell, getHooks) {
                 await wait(100);
                 continue;
             }
-            if (game.type === 'invaders') {
+            if (moduleBot) {
+                await moduleBot(hooks);
+                await wait(150);
+            } else if (game.type === 'invaders') {
                 const targets = hooks.targets();
                 if (targets.length) await hooks.fire(targets[0]);
                 await wait(350);
@@ -501,8 +511,15 @@ async function autotest(filter) {
 
 // ---------------------------------------------------------------- start
 
+onAccountChange(() => {
+    if (!hud || busy) return;
+    hub.refresh();
+    renderHud();
+});
+
 (async () => {
     await buildHub();
+    resumeAccount();
     const view = params.get('view');
     const chapterParam = Number(params.get('chapter') || 1) - 1;
     if (params.has('autotest')) {

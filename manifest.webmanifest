@@ -1,0 +1,15 @@
+{
+  "name": "Utility Forge",
+  "short_name": "Utility Forge",
+  "description": "Learn Tailwind CSS by playing: a neon arcade of skill games.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#04040c",
+  "theme_color": "#04040c",
+  "icons": [
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

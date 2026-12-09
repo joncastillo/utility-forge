@@ -62,14 +62,14 @@ export function toast(html, tone = 'cyan') {
 export function createShell(root, { title, subtitle = '', accent = 'neon-cyan', stats = [] }) {
     const el = h(`
 <section class="absolute inset-0 flex flex-col bg-void-950">
-  <header class="relative z-20 flex items-center gap-4 border-b border-white/10 bg-void-900/80 px-5 py-3 backdrop-blur">
-    <button data-act="pause" class="rounded-lg border border-white/15 px-3 py-1.5 text-sm text-slate-300 hover:bg-white/10" title="Pause (Esc)">&#10074;&#10074; <kbd class="ml-1 rounded bg-white/10 px-1.5 text-xs">Esc</kbd></button>
-    <div class="min-w-0">
-      <p class="truncate text-xs font-semibold tracking-[0.2em] text-${accent} uppercase">${esc(subtitle)}</p>
-      <h2 class="truncate text-lg font-bold">${esc(title)}</h2>
+  <header class="relative z-20 flex items-center gap-2 border-b border-white/10 bg-void-900/80 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 backdrop-blur sm:gap-4 sm:px-5 sm:py-3">
+    <button data-act="pause" aria-label="Pause" class="grid size-11 shrink-0 place-items-center rounded-xl border border-white/15 text-slate-300 hover:bg-white/10 sm:flex sm:h-auto sm:w-auto sm:gap-1 sm:rounded-lg sm:px-3 sm:py-1.5 sm:text-sm" title="Pause (Esc)">&#10074;&#10074;<kbd class="hidden rounded bg-white/10 px-1.5 text-xs sm:inline">Esc</kbd></button>
+    <div class="min-w-0 flex-1">
+      <p class="hidden truncate text-xs font-semibold tracking-[0.2em] text-${accent} uppercase sm:block">${esc(subtitle)}</p>
+      <h2 class="truncate text-sm leading-tight font-bold sm:text-lg">${esc(title)}</h2>
     </div>
-    <div class="ml-auto flex items-center gap-2">
-      ${stats.map(stat => `<div class="min-w-20 rounded-xl border border-white/10 bg-black/30 px-3 py-1 text-right"><p class="text-[10px] font-semibold tracking-widest text-slate-400 uppercase">${esc(stat.label)}</p><p data-stat="${stat.id}" class="font-mono text-lg font-bold tabular-nums">0</p></div>`).join('')}
+    <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      ${stats.map(stat => `<div class="min-w-15 rounded-xl border border-white/10 bg-black/30 px-2 py-1 text-right sm:min-w-20 sm:px-3"><p class="text-xs font-semibold tracking-wider text-slate-400 uppercase max-sm:tracking-normal">${esc(stat.label)}</p><p data-stat="${stat.id}" class="font-mono text-base leading-tight font-bold tabular-nums sm:text-lg">0</p></div>`).join('')}
     </div>
   </header>
   <div data-body class="relative min-h-0 flex-1"></div>
@@ -92,7 +92,7 @@ export function createShell(root, { title, subtitle = '', accent = 'neon-cyan', 
             shell.onPauseChange?.(true);
             const overlay = h(`
 <div data-overlay="pause" class="absolute inset-0 z-30 grid place-items-center bg-void-950/75 backdrop-blur-sm">
-  <div class="animate-pop w-80 rounded-3xl border border-white/10 bg-void-900 p-6 text-center shadow-2xl">
+  <div class="animate-pop w-[min(20rem,calc(100vw-2rem))] rounded-3xl border border-white/10 bg-void-900 p-6 text-center shadow-2xl">
     <h3 class="mb-5 text-2xl font-bold">Paused</h3>
     <div class="flex flex-col gap-2">
       <button data-act="resume" class="rounded-xl bg-neon-cyan px-4 py-2.5 font-bold text-void-950 hover:brightness-110">Resume</button>
@@ -127,14 +127,14 @@ export function createShell(root, { title, subtitle = '', accent = 'neon-cyan', 
             shell.over = true;
             el.querySelector('[data-overlay="pause"]')?.remove();
             const overlay = h(`
-<div class="absolute inset-0 z-40 grid place-items-center overflow-y-auto bg-void-950/80 p-6 backdrop-blur-sm">
-  <div class="animate-pop w-full max-w-xl rounded-3xl border border-white/10 bg-void-900 p-7 shadow-2xl">
+<div class="absolute inset-0 z-40 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-void-950/80 p-4 backdrop-blur-sm sm:p-6">
+  <div class="animate-pop w-full max-w-xl rounded-3xl border border-white/10 bg-void-900 p-5 shadow-2xl sm:p-7">
     <p class="text-center text-xs font-bold tracking-[0.3em] uppercase ${won ? 'text-neon-lime' : 'text-neon-pink'}">${won ? 'Stage cleared' : 'Stage failed'}</p>
     <h3 class="mt-1 text-center text-3xl font-black">${esc(title)}</h3>
     <div data-stars class="my-4 flex justify-center gap-3">${starsHtml(0, 3, 'text-5xl')}</div>
     <p class="text-center font-mono text-5xl font-black tabular-nums">${score.toLocaleString()}</p>
     <p class="mb-5 text-center text-sm text-slate-400">${improved?.score ? '<span class="font-bold text-neon-gold">New best!</span>' : `Best: ${(best || 0).toLocaleString()}`}</p>
-    <dl class="mb-5 grid grid-cols-2 gap-2 text-sm">${lines.map(([label, value]) => `<div class="flex justify-between rounded-lg bg-black/30 px-3 py-2"><dt class="text-slate-400">${esc(label)}</dt><dd class="font-mono font-bold">${esc(value)}</dd></div>`).join('')}</dl>
+    <dl class="mb-5 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">${lines.map(([label, value]) => `<div class="flex justify-between rounded-lg bg-black/30 px-3 py-2"><dt class="text-slate-400">${esc(label)}</dt><dd class="font-mono font-bold">${esc(value)}</dd></div>`).join('')}</dl>
     ${review.length ? `<div class="mb-5"><p class="mb-2 text-xs font-bold tracking-widest text-slate-400 uppercase">Worth another look</p><ul class="max-h-48 space-y-1.5 overflow-y-auto pr-1 text-sm">${review.map(item => `<li class="rounded-lg border border-white/5 bg-black/30 px-3 py-2"><span class="text-slate-300">${esc(item.q)}</span> <span class="text-slate-500">&rarr;</span> <code class="font-bold text-neon-cyan">${esc(item.a)}</code>${item.note ? `<p class="mt-0.5 text-xs text-slate-500">${esc(item.note)}</p>` : ''}</li>`).join('')}</ul></div>` : ''}
     <div class="flex gap-2">
       <button data-act="map" class="flex-1 rounded-xl border border-white/15 px-4 py-3 font-semibold hover:bg-white/10">Map</button>
