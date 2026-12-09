@@ -361,6 +361,145 @@ def build_turret(m):
     return root
 
 
+# ------------------------------------------------------------------ extra enemy kinds
+AMBER = (1.0, 0.36, 0.0)
+LIME = (0.45, 1.0, 0.05)
+
+
+def slab(name, outline, thickness, mat, parent=None, bevel=0.02, loc=(0, 0, 0), rot=(0, 0, 0)):
+    """A flat plate cut to an outline (x, y pairs), extruded along Z and bevelled."""
+    import bmesh
+    bm = bmesh.new()
+    top = [bm.verts.new((x, y, thickness / 2)) for x, y in outline]
+    bot = [bm.verts.new((x, y, -thickness / 2)) for x, y in outline]
+    bm.faces.new(top)
+    bm.faces.new(list(reversed(bot)))
+    n = len(outline)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((bot[i], bot[j], top[j], top[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if bevel > 0:
+        bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bevel, offset_type='OFFSET', segments=3, profile=0.5, affect='EDGES', clamp_overlap=True)
+    return fc._finish(bm, name, mat, 40, parent, loc, rot)
+
+
+def build_scout(m):
+    """Small, fast delta dart diving nose-first at the roof, amber leading edges."""
+    root = fc.empty('scout')
+    P = fc.empty('scout_body', (0, 0, 0), root)
+    P.rotation_euler = (math.radians(62), 0, 0)  # nose down towards the camera: the planform faces us
+    amber = fc.mat_emit('amber', AMBER, 5.0)
+    amber_hot = fc.mat_emit('amber_hot', (1.0, 0.6, 0.15), 6.0)
+    slab('wing', [(0, -1.0), (0.86, 0.44), (0.6, 0.54), (0.16, 0.36), (0, 0.42), (-0.16, 0.36), (-0.6, 0.54), (-0.86, 0.44)], 0.07, m.shell, P, bevel=0.022)
+    slab('wing_inlay', [(0, -0.78), (0.6, 0.3), (0.12, 0.24), (0, 0.3), (-0.12, 0.24), (-0.6, 0.3)], 0.03, m.carbon, P, bevel=0.01, loc=(0, 0, 0.045))
+    fc.box('spine', (0.24, 1.15, 0.17), m.armor, loc=(0, -0.08, 0.07), bevel=0.06, segments=4, parent=P, taper=(0.6, 0.85))
+    fc.rod('nose', (0, -0.62, 0.06), (0, -1.06, 0.02), 0.075, m.dark_metal, parent=P, radius2=0.012)
+    fc.sphere('canopy', 0.1, m.glass, loc=(0, -0.3, 0.15), scale=(0.9, 2.4, 0.6), parent=P)
+    for side in (-1, 1):
+        # amber strip along the leading edge, slightly proud of it
+        fc.beam('edge', (side * 0.05, -0.8, 0.05), (side * 0.72, 0.36, 0.05), 0.03, 0.03, amber, bevel=0.01, parent=P)
+        fc.beam('edge_bed', (side * 0.05, -0.79, 0.04), (side * 0.71, 0.36, 0.04), 0.06, 0.03, m.rubber, bevel=0.01, parent=P)
+        fc.beam('stripe', (side * 0.2, -0.2, 0.065), (side * 0.48, 0.3, 0.065), 0.025, 0.02, amber, bevel=0.008, parent=P)
+        # rear ducted fan
+        duct = fc.empty('duct', (side * 0.36, 0.38, 0.08), P)
+        fc.torus('shroud', 0.17, 0.03, m.armor, zscale=2.2, parent=duct)
+        fc.torus('shroud_glow', 0.2, 0.006, amber, loc=(0, 0, -0.06), parent=duct)
+        propeller(m, duct, (0, 0, 0.02), 0.16, blades=3, spin=0.29 * side, phase=side)
+        fc.box('fin', (0.025, 0.24, 0.2), m.armor, loc=(side * 0.16, 0.32, 0.18), rot=(0, side * math.radians(-20), 0), bevel=0.01, parent=P, taper=(1, 0.4))
+        fc.rod('tube', (side * 0.34, -0.2, -0.06), (side * 0.36, 0.2, -0.06), 0.03, m.dark_metal, parent=P, bevel=0.006)
+        fc.sphere('tip', 0.022, m.red, loc=(side * 0.86, 0.44, 0.0), parent=P)
+    fc.sphere('eye', 0.035, amber_hot, loc=(0, -0.7, -0.03), parent=P)
+    fc.cyl('eye_rim', 0.05, 0.02, m.dark_metal, loc=(0, -0.7, -0.02), bevel=0.005, parent=P)
+    fc.box('thruster', (0.16, 0.06, 0.08), m.dark_metal, loc=(0, 0.47, 0.06), bevel=0.02, parent=P)
+    fc.box('thruster_glow', (0.12, 0.012, 0.04), amber_hot, loc=(0, 0.505, 0.06), bevel=0.005, segments=1, parent=P)
+    return root
+
+
+def build_heavy(m):
+    """Wide armoured carrier: a slab hull on four big ducts with a cargo pod slung underneath, violet lights."""
+    root = fc.empty('heavy')
+    P = root
+    violet = fc.mat_emit('violet_hi', (0.42, 0.08, 1.0), 2.4)
+    fc.box('hull', (1.9, 1.15, 0.42), m.armor, loc=(0, 0, 0), bevel=0.12, segments=4, parent=P, taper=(0.86, 0.9))
+    fc.box('deck', (1.2, 0.8, 0.16), m.carbon, loc=(0, 0.05, 0.27), bevel=0.05, parent=P)
+    fc.box('brow', (1.5, 0.16, 0.2), m.armor, loc=(0, -0.58, 0.1), bevel=0.05, parent=P, taper=(0.9, 0.6))
+    fc.box('visor_bed', (1.12, 0.05, 0.1), m.rubber, loc=(0, -0.665, 0.03), bevel=0.02, parent=P)
+    for i in range(5):
+        fc.box('visor', (0.14, 0.03, 0.035), violet, loc=(-0.44 + i * 0.22, -0.69, 0.03), bevel=0.008, parent=P)
+    for side in (-1, 1):
+        fc.box('side_plate', (0.08, 1.0, 0.36), m.armor, loc=(side * 0.98, 0, -0.02), rot=(0, side * math.radians(-10), 0), bevel=0.025, parent=P)
+        for i in range(4):
+            fc.cyl('rivet', 0.02, 0.02, m.metal, loc=(side * 1.03, -0.36 + i * 0.24, 0.1), rot=(0, math.radians(90), 0), bevel=0, verts=10, parent=P)
+        fc.box('armor_chevron', (0.5, 0.05, 0.12), m.carbon, loc=(side * 0.5, -0.6, -0.12), rot=(0, side * math.radians(14), 0), bevel=0.015, parent=P)
+    # cargo pod
+    fc.box('pylon', (0.5, 0.3, 0.2), m.carbon, loc=(0, 0.05, -0.28), bevel=0.04, parent=P)
+    fc.box('pod', (1.05, 0.62, 0.42), m.shell, loc=(0, 0.05, -0.55), bevel=0.07, segments=4, parent=P)
+    for x in (-0.36, 0.0, 0.36):
+        fc.box('pod_rib', (0.05, 0.66, 0.46), m.dark_metal, loc=(x, 0.05, -0.55), bevel=0.012, parent=P)
+    fc.box('pod_light', (0.8, 0.02, 0.03), violet, loc=(0, -0.275, -0.68), bevel=0.008, parent=P)
+    fc.sphere('pod_eye', 0.06, m.magenta, loc=(0, -0.26, -0.5), parent=P)
+    # four ducts on outrigger arms
+    for side in (-1, 1):
+        for y in (-0.42, 0.5):
+            x = side * 1.45
+            holder = fc.empty('duct', (x, y, 0.2), P)
+            holder.rotation_euler = (math.radians(-5), side * math.radians(-6), 0)
+            r = 0.46
+            fc.torus('shroud', r, 0.06, m.armor, zscale=3.0, parent=holder)
+            fc.torus('shroud_lip', r, 0.07, m.carbon, loc=(0, 0, 0.17), zscale=0.6, parent=holder)
+            fc.torus('shroud_glow', r + 0.05, 0.009, violet, loc=(0, 0, -0.16), parent=holder)
+            fc.cyl('duct_motor', 0.11, 0.24, m.dark_metal, loc=(0, 0, -0.04), bevel=0.03, parent=holder)
+            for k in range(3):
+                a = 2 * math.pi * k / 3 + 0.4
+                fc.beam('stator', (0.08 * math.cos(a), 0.08 * math.sin(a), -0.1), (r * math.cos(a), r * math.sin(a), -0.1), 0.03, 0.08, m.carbon, bevel=0.01, parent=holder)
+            propeller(m, holder, (0, 0, 0.05), r * 0.93, blades=3, spin=0.18 * side * (1 if y < 0 else -1), phase=y * 3)
+            fc.beam('outrigger', (side * 0.8, y * 0.7, 0.05), (x - side * r, y, 0.15), 0.16, 0.18, m.armor, bevel=0.04, parent=P)
+            fc.sphere('duct_light', 0.03, m.red if y > 0 else violet, loc=(x + side * (r + 0.08), y - 0.05, 0.1), parent=P)
+    fc.rod('mast', (0.3, 0.3, 0.33), (0.4, 0.45, 0.85), 0.012, m.rubber, parent=P)
+    fc.sphere('mast_beacon', 0.025, m.red, loc=(0.4, 0.45, 0.86), parent=P)
+    return root
+
+
+def build_weaver(m):
+    """Ring drone: a vertical ring around a lime eye, two side thrusters that it swings between."""
+    root = fc.empty('weaver')
+    P = root
+    lime = fc.mat_emit('lime', LIME, 3.5)
+    lime_hot = fc.mat_emit('lime_hot', (0.7, 1.0, 0.3), 6.0)
+    R90 = math.radians(90)
+    ring_axis = fc.empty('ring_axis', (0, 0, 0), P)
+    ring_axis.rotation_euler = (R90, 0, 0)
+    ring = fc.empty('ring', (0, 0, 0), ring_axis)
+    fc.torus('ring_outer', 0.72, 0.11, m.armor, zscale=1.8, parent=ring, seg=96)
+    fc.torus('ring_inner', 0.6, 0.035, m.dark_metal, parent=ring, seg=96)
+    fc.torus('ring_glow', 0.72, 0.016, lime, loc=(0, 0, 0.205), parent=ring, seg=96)
+    fc.torus('ring_glow_in', 0.6, 0.01, lime, loc=(0, 0, 0.06), parent=ring, seg=96)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        fc.box('ring_plate', (0.16, 0.05, 0.24), m.carbon if k % 2 else m.shell, loc=(0.83 * math.cos(a), 0.83 * math.sin(a), 0), rot=(0, 0, a + R90), bevel=0.015, parent=ring)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 - R90
+        fc.beam('spoke', (0.16 * math.cos(a), 0, 0.16 * math.sin(a)), (0.6 * math.cos(a), 0, 0.6 * math.sin(a)), 0.07, 0.05, m.carbon, bevel=0.012, parent=P)
+    fc.sphere('core', 0.2, m.shell, loc=(0, 0, 0), parent=P)
+    fc.cyl('core_rim', 0.15, 0.06, m.dark_metal, loc=(0, -0.18, 0), rot=(R90, 0, 0), bevel=0.012, parent=P)
+    fc.cyl('core_lens', 0.12, 0.02, m.glass, loc=(0, -0.215, 0), rot=(R90, 0, 0), bevel=0.004, parent=P)
+    fc.torus('core_ring', 0.08, 0.012, lime_hot, loc=(0, -0.225, 0), rot=(R90, 0, 0), parent=P)
+    fc.sphere('core_eye', 0.03, lime_hot, loc=(0, -0.222, 0), parent=P)
+    for side in (-1, 1):
+        pod = fc.empty('pod', (side * 1.0, 0.05, -0.05), P)
+        fc.cyl('pod_body', 0.13, 0.42, m.shell, rot=(0, 0, 0), bevel=0.04, parent=pod)
+        fc.cyl('pod_nozzle', 0.1, 0.1, m.dark_metal, loc=(0, 0, -0.25), bevel=0.02, radius2=0.13, parent=pod)
+        fc.cyl('pod_flame', 0.08, 0.01, lime_hot, loc=(0, 0, -0.305), bevel=0, parent=pod)
+        fc.torus('pod_band', 0.135, 0.012, lime, loc=(0, 0, 0.1), parent=pod)
+        propeller(m, pod, (0, 0, 0.26), 0.36, blades=2, spin=0.27 * side, phase=side * 0.6)
+        fc.beam('pod_arm', (side * 0.8, 0.05, -0.05), (side * 0.9, 0.05, -0.05), 0.08, 0.08, m.carbon, bevel=0.02, parent=P)
+    fc.rod('tail', (0, 0.05, -0.83), (0, 0.05, -1.08), 0.015, m.rubber, parent=P)
+    fc.sphere('tail_light', 0.028, m.red, loc=(0, 0.05, -1.09), parent=P)
+    # the ring's lights chase round it
+    return root, ring
+
+
 # ------------------------------------------------------------------ assemble
 m = Mats()
 fc.storm_world(scene, 0.5)
@@ -378,6 +517,28 @@ elif WHICH == 'boss':
     ASPECT = 640 / 360
     key_hover(root, roll=1.6, pitch=1.0, bob=0.03)
     key_blink(m.red, {1, 2, 5}, 8)
+elif WHICH == 'scout':
+    root = build_scout(m)
+    fc.camera('cam', (0.0, -9.0, -2.1), (0, 0, -0.05), lens=128)
+    light_flyer(1.0)
+    ASPECT = 320 / 256
+    key_hover(root, roll=4.0, pitch=2.0, bob=0.02)
+    key_blink(m.red, {1, 3, 5, 7}, 8)
+elif WHICH == 'heavy':
+    root = build_heavy(m)
+    fc.camera('cam', (0.0, -12.0, -3.2), (0, 0, -0.18), lens=78)
+    light_flyer(1.9)
+    ASPECT = 448 / 240
+    key_hover(root, roll=1.4, pitch=1.0, bob=0.015)
+    key_blink(m.red, {1, 2, 5}, 8)
+elif WHICH == 'weaver':
+    root, ring = build_weaver(m)
+    fc.camera('cam', (0.0, -9.0, -2.0), (0, 0, -0.08), lens=92)
+    light_flyer(1.2)
+    ASPECT = 320 / 264
+    key_hover(root, roll=6.0, pitch=2.0, bob=0.02)
+    key_spin(ring, 1 / 48, 0.0)  # 7.5 degrees a frame: the alternating plates repeat every 60 degrees, so 8 frames loop
+    key_blink(m.red, {2, 6}, 8)
 else:
     root = build_turret(m)
     fc.camera('cam', (0.0, -8.2, 6.6), (0, 0.05, 1.22), lens=106)
