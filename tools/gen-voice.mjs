@@ -99,6 +99,21 @@ async function speak(line) {
 }
 
 const queue = await lines();
+// Drop recordings whose text has since changed, so the game never plays narration for a different card.
+if (!only) {
+    const wanted = new Map(queue.map(line => [line.id, `${line.id}.${crypto.createHash('sha1').update(`${line.voice}|${line.text}`).digest('hex').slice(0, 8)}.mp3`]));
+    let dropped = 0;
+    for (const [id, file] of Object.entries(index)) {
+        if (wanted.get(id) === file) continue;
+        fs.rmSync(path.join(outDir, file), { force: true });
+        delete index[id];
+        dropped++;
+    }
+    if (dropped) {
+        saveIndex();
+        console.log(`dropped ${dropped} stale recordings`);
+    }
+}
 console.log(`${queue.length} lines, ${queue.filter(line => index[line.id]).length} already voiced`);
 let stop = false;
 const counts = {};

@@ -17,6 +17,7 @@ export function runLesson(root, chapter, number) {
         <h2 class="truncate text-lg font-bold sm:text-xl">${esc(chapter.title)}</h2>
       </div>
       <div data-dots class="hidden gap-1.5 sm:flex"></div>
+      <button data-act="voice" class="hidden size-11 shrink-0 place-items-center rounded-xl border border-white/15 text-lg hover:bg-white/10"></button>
       <button data-act="close" aria-label="Close lesson" class="grid size-11 shrink-0 place-items-center rounded-xl border border-white/15 text-slate-300 hover:bg-white/10 sm:ml-3 sm:flex sm:h-auto sm:w-auto sm:gap-1 sm:rounded-lg sm:px-3 sm:py-1.5 sm:text-sm"><span class="text-xl leading-none sm:hidden">&times;</span><span class="hidden sm:inline">Close</span><kbd class="hidden rounded bg-white/10 px-1.5 text-xs sm:inline">Esc</kbd></button>
     </header>
     <div data-step class="grid flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 p-4 sm:p-6 lg:min-h-[26rem] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_1fr] lg:gap-6"></div>
@@ -33,11 +34,43 @@ export function runLesson(root, chapter, number) {
 
     return new Promise(resolve => {
         function close(result) {
+            narration?.pause();
             document.removeEventListener('keydown', onKey, true);
             resizeObserver?.disconnect();
             el.remove();
             resolve(result);
         }
+
+        // Narration: a recorded voice reads each card. Recordings are listed in audio/voice/index.json; a card
+        // without one is simply silent. The speaker button turns narration off and on.
+        let narration = null;
+        let voiceIndex = null;
+        let voiceOn = true;
+        try {
+            voiceOn = localStorage.getItem('utility-forge-narration') !== 'off';
+        } catch {
+            // Keep the default.
+        }
+        const quiet = new URLSearchParams(location.search).has('autotest');
+        function narrate() {
+            narration?.pause();
+            narration = null;
+            const button = $('[data-act="voice"]');
+            const file = voiceIndex?.[`lesson-${chapter.id}-${index + 1}`];
+            button.classList.toggle('hidden', !voiceIndex);
+            button.classList.toggle('grid', !!voiceIndex);
+            button.innerHTML = voiceOn ? '&#128266;' : '&#128263;';
+            button.setAttribute('aria-label', voiceOn ? 'Turn narration off' : 'Turn narration on');
+            button.classList.toggle('opacity-50', !voiceOn);
+            if (!file || !voiceOn || sfx.muted || quiet) return;
+            narration = new Audio(`/audio/voice/${file}`);
+            narration.play()?.catch(() => {});
+        }
+        if (!quiet) fetch('/audio/voice/index.json').then(response => (response.ok ? response.json() : null)).then(list => {
+            if (!list || !el.isConnected) return;
+            voiceIndex = list;
+            narrate();
+        }).catch(() => {});
 
         function render() {
             resizeObserver?.disconnect();
@@ -79,7 +112,7 @@ export function runLesson(root, chapter, number) {
                 const tokens = chosen.flatMap(tokensOf);
                 const box = $('[data-css]');
                 if (!tokens.length) {
-                    box.textContent = '/* pick a class on the right */';
+                    box.textContent = '/* pick a class to see its CSS */';
                     return;
                 }
                 await compiled(tokens);
@@ -103,6 +136,7 @@ export function runLesson(root, chapter, number) {
             $('[data-act="prev"]').disabled = index === 0;
             $('[data-progress]').textContent = `${index + 1} / ${steps.length}`;
             el.scrollTop = 0;
+            narrate();
             $('[data-act="next"]').innerHTML = index === steps.length - 1 ? 'Finish lesson &check;' : 'Next &rarr;';
         }
 
@@ -137,6 +171,15 @@ export function runLesson(root, chapter, number) {
         el.addEventListener('click', event => {
             const act = event.target.closest('[data-act]')?.dataset.act;
             if (act === 'close') close('closed');
+            if (act === 'voice') {
+                voiceOn = !voiceOn;
+                try {
+                    localStorage.setItem('utility-forge-narration', voiceOn ? 'on' : 'off');
+                } catch {
+                    // Storage can be refused; the choice then lasts for this lesson.
+                }
+                narrate();
+            }
             if (act === 'prev') go(-1);
             if (act === 'next') go(1);
         });
