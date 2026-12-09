@@ -79,6 +79,7 @@ async function buildHub() {
       <p data-rank class="truncate text-xs text-slate-400"></p>
     </div>
     <div class="flex h-11 items-center rounded-xl border border-white/10 bg-void-900/80 px-3 font-mono text-sm whitespace-nowrap backdrop-blur"><span class="text-neon-gold">&#9733;</span>&nbsp;<span data-total></span></div>
+    <button data-act="library" aria-label="Library: illustrated articles" class="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-void-900/80 px-3 text-sm backdrop-blur hover:bg-white/10" title="Library: illustrated articles"><span aria-hidden="true">&#128214;</span><span class="hidden sm:inline">Library</span></button>
     <button data-act="account" class="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-void-900/80 px-3 text-sm backdrop-blur hover:bg-white/10" title="Account: save your progress across devices"></button>
     <button data-act="mute" class="grid h-11 min-w-11 place-items-center rounded-xl border border-white/10 bg-void-900/80 px-3 text-sm backdrop-blur hover:bg-white/10" title="Sound (M)"></button>
     <button data-act="reset" aria-label="Reset progress" class="grid h-11 min-w-11 place-items-center rounded-xl border border-white/10 bg-void-900/80 px-3 text-sm text-slate-400 backdrop-blur hover:bg-white/10"><span class="sm:hidden">&#8634;</span><span class="hidden sm:inline">Reset</span></button>
@@ -191,6 +192,7 @@ function onHudClick(event) {
     if (busy) return;
     const act = event.target.closest('[data-act]')?.dataset.act;
     if (act === 'mute') toggleMute();
+    if (act === 'library') return openLibrary();
     if (act === 'account') {
         busy = true;
         sfx.open();
@@ -386,6 +388,22 @@ function backToMap(index) {
 // ---------------------------------------------------------------- title
 
 // In a browser tab on a phone the address bar takes room. From the home screen the game opens full screen.
+// The library: illustrated, narrated articles (src/articles.js). Resolves when it closes.
+async function openLibrary(articleId) {
+    if (busy) return;
+    busy = true;
+    sfx.open();
+    try {
+        const module = await import('./articles.js');
+        await module.openLibrary(root, { article: articleId || null });
+    } catch (error) {
+        console.error(error);
+        toast('The library could not be opened. Check your connection and try again.');
+    }
+    busy = false;
+    renderHud();
+}
+
 function installHint() {
     const standalone = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
     if (standalone || !matchMedia('(pointer: coarse)').matches) return '';
@@ -568,6 +586,11 @@ onAccountChange(() => {
     }
     if (view === 'hub') {
         selectChapter(chapterParam);
+        return;
+    }
+    if (view === 'library') {
+        selectChapter(chapterParam);
+        openLibrary(params.get('article'));
         return;
     }
     if (view === 'lesson') {

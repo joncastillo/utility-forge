@@ -451,6 +451,13 @@
       "w": 1344,
       "h": 768,
       "prompt": "A small pigment and dye workshop opening onto a rainy street at night, shelves of glass jars filled with glowing pigment in cyan, magenta, amber, lime and violet, a mixing bench with brushes and swatch cards, a neon tube bending torch, nobody present."
+    },
+    {
+      "id": "sprite-patrol",
+      "w": 1024,
+      "h": 768,
+      "raw": true,
+      "prompt": "A hostile security patrol quadcopter drone seen exactly from the front, angular dark gunmetal body with bright magenta light strips and one large glowing magenta sensor eye in the middle, four rotors on short arms, a small antenna, wet with rain. Isolated, centered, on a pure solid black background, studio product shot, photorealistic, highly detailed, bright rim light on every edge, no text, no logos, no ground, nothing else in frame."
     }
   ]
 }
