@@ -249,11 +249,12 @@ button, a, input, [role=button] { -webkit-tap-highlight-color: transparent; touc
 .adv-journal, .adv-panel, .adv-dialogue { position: absolute; inset: 0; }
 .adv-journal { display: flex; flex-direction: column; gap: 12px; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); overflow-y: auto; }
 .adv-dialogue { display: flex; flex-direction: column; padding: 16px 14px max(12px, env(safe-area-inset-bottom)); cursor: pointer; }
+.adv-talk { display: flex; flex-direction: column; gap: 12px; }
 .adv-face {
-    --c: #ffd24a; flex: none; width: 84px; height: 84px; border-radius: 999px; overflow: hidden; background: #04040c;
-    border: 2px solid var(--c); box-shadow: 0 0 26px color-mix(in oklab, var(--c), transparent 35%), 0 0 0 5px rgba(4, 4, 12, 0.6);
+    --c: #ffd24a; flex: none; width: 100%; height: min(11rem, 30cqh); border-radius: 18px; overflow: hidden;
+    background: #04040c no-repeat; border: 2px solid var(--c);
+    box-shadow: 0 0 26px color-mix(in oklab, var(--c), transparent 45%), inset 0 -50px 40px -30px rgba(4, 4, 12, 0.7);
 }
-.adv-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .adv-caret { display: inline-block; animation: adv-bob 0.9s ease-in-out infinite; }
 @keyframes adv-bob { 50% { transform: translateY(4px); opacity: 0.5; } }
 .adv-panel {
@@ -268,9 +269,9 @@ button, a, input, [role=button] { -webkit-tap-highlight-color: transparent; touc
 .adv-closeup > .adv-stage { position: absolute; inset: 0; min-height: 0; border: 0; border-radius: 0; }
 .adv-stage > [data-inner] { position: relative; display: grid; justify-items: center; width: 100%; max-width: 24rem; }
 .adv-stage > span { position: absolute; left: 10px; top: 8px; font: 700 12px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); }
-.adv-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 60px rgba(4, 4, 12, 0.8); }
+.adv-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 44px rgba(4, 4, 12, 0.6); }
 .adv-stage.is-restored::after { animation: adv-restored 1.1s ease-out; }
-@keyframes adv-restored { 20% { box-shadow: inset 0 0 0 3px #b6ff4a, inset 0 0 70px rgba(182, 255, 74, 0.55); } to { box-shadow: inset 0 0 60px rgba(4, 4, 12, 0.8); } }
+@keyframes adv-restored { 20% { box-shadow: inset 0 0 0 3px #b6ff4a, inset 0 0 70px rgba(182, 255, 74, 0.55); } to { box-shadow: inset 0 0 44px rgba(4, 4, 12, 0.6); } }
 .adv-stage-bricks {
     background-color: rgba(58, 27, 36, 0.86);
     background-image: linear-gradient(rgba(4, 4, 12, 0.15), rgba(4, 4, 12, 0.6)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='48'%3E%3Cpath d='M0 23h56M0 47h56M14 0v23M42 24v23' stroke='%23140a0e' stroke-width='2.5' fill='none'/%3E%3Cpath d='M0 1h56M0 25h56' stroke='%23ffffff' stroke-opacity='.05' fill='none'/%3E%3C/svg%3E");
@@ -309,9 +310,12 @@ button, a, input, [role=button] { -webkit-tap-highlight-color: transparent; touc
     .adv-ui { position: absolute; inset: 0; pointer-events: none; }
     .adv-ui > * { pointer-events: auto; }
     .adv-port { display: none !important; }
+    .adv-spot { width: 60px; height: 60px; margin: -30px 0 0 -30px; }
+    .adv-spot svg { width: 22px; height: 22px; }
     .adv-spot b { display: block; }
     .adv-dialogue { inset: auto auto 18px 50%; transform: translateX(-50%); width: min(54rem, 100cqw - 2rem); padding: 0; }
-    .adv-face { width: 112px; height: 112px; }
+    .adv-talk { flex-direction: row; align-items: flex-start; gap: 20px; }
+    .adv-face { width: 124px; height: 124px; border-radius: 999px; box-shadow: 0 0 28px color-mix(in oklab, var(--c), transparent 35%), 0 0 0 5px rgba(4, 4, 12, 0.6); }
     .adv-panel {
         inset: 14px 14px 14px auto; width: min(27rem, 48cqw); padding: 16px; border-radius: 24px;
         border: 1px solid rgba(255, 210, 74, 0.3); background: rgba(6, 7, 20, 0.88);
@@ -321,3 +325,7 @@ button, a, input, [role=button] { -webkit-tap-highlight-color: transparent; touc
     .adv-keys { position: absolute; left: 18px; bottom: 14px; }
 }
 .adv .hidden { display: none !important; }
+
+/* ---------- Class Invaders: photographic sprites, cut out from black by tools/gen-art.mjs ---------- */
+.invader-sprite { user-select: none; pointer-events: none; }
+.invader-hover { animation: hover-bob 1.6s ease-in-out infinite; }

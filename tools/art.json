@@ -282,6 +282,33 @@
       "w": 832,
       "h": 1472,
       "prompt": "A pedestrian crossing at night with tactile paving, bright clear high-contrast signal lights, an audible signal box, an umbrella sharing a crossing, welcoming and clear. Vertical composition, tall frame, the main subject in the upper half, open wet ground in the lower half."
+    },
+    {
+      "id": "game-invaders-tall",
+      "w": 832,
+      "h": 1472,
+      "prompt": "Looking up from a wet rooftop at night, storm clouds lit magenta and cyan from the neon city below, rain falling toward the camera, rooftop railing, antennas and a few neon signs at the very bottom edge, vast open dramatic sky above. Vertical composition."
+    },
+    {
+      "id": "sprite-drone",
+      "w": 1024,
+      "h": 768,
+      "raw": true,
+      "prompt": "A menacing quadcopter surveillance drone seen from the front and slightly below, dark carbon body, four rotors, glowing magenta LED eye and magenta running lights, wet with rain. Isolated, centered, on a pure solid black background, studio product shot, photorealistic, highly detailed, dramatic rim light, no text, no logos, no ground, nothing else in frame."
+    },
+    {
+      "id": "sprite-boss",
+      "w": 1344,
+      "h": 768,
+      "raw": true,
+      "prompt": "A huge armored gunship drone carrier seen from the front and below, dark steel hull, many glowing magenta and violet lights, six rotors, heavy and threatening, wet with rain. Isolated, centered, on a pure solid black background, studio product shot, photorealistic, highly detailed, dramatic rim light, no text, no logos, no ground, nothing else in frame."
+    },
+    {
+      "id": "sprite-turret",
+      "w": 1024,
+      "h": 1024,
+      "raw": true,
+      "prompt": "A rooftop anti-drone laser turret seen from behind and slightly above, barrel pointing straight up, dark metal with glowing cyan light strips and a cyan lens, mounted on a small tripod base, wet with rain. Isolated, centered, on a pure solid black background, studio product shot, photorealistic, highly detailed, dramatic rim light, no text, no logos, no ground, nothing else in frame."
     }
   ]
 }

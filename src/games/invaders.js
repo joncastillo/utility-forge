@@ -4,6 +4,7 @@ import { PACKS } from '../../data/invaders.js';
 import { h, esc } from '../core/ui.js';
 import { fx } from '../core/fx.js';
 import { sfx } from '../core/sfx.js';
+import { createRain } from '../core/rain.js';
 import { sameEffect, measure, describe, propsInCss, tokensOf, PROPS } from '../core/tw.js';
 
 const WAVES = [
@@ -41,12 +42,13 @@ export default async function invaders(shell, game, api) {
     const props = ([q, , explicit]) => (explicit || (isCss(q) ? propsInCss(q).filter(prop => PROPS.includes(prop)) : null));
 
     shell.body.innerHTML = `
-<div class="starfield absolute inset-0 overflow-hidden">
+<div data-sky class="absolute inset-0 overflow-hidden bg-void-950">
+  <div class="pointer-events-none absolute inset-0 bg-linear-to-b from-void-950/50 via-transparent to-void-950/60"></div>
   <div data-arena class="absolute inset-x-0 top-0 bottom-36"></div>
   <div class="absolute inset-x-0 bottom-36 h-px bg-linear-to-r from-transparent via-neon-pink to-transparent opacity-70 shadow-[0_0_12px_2px_rgba(255,79,216,0.5)]"></div>
-  <p class="absolute bottom-37 left-4 text-[10px] font-bold tracking-[0.3em] text-neon-pink/70 uppercase">Shield line</p>
-  <div data-cannon class="absolute bottom-24 left-1/2 -translate-x-1/2">
-    <div class="cannon"></div>
+  <p class="absolute bottom-37 left-4 text-xs font-bold tracking-[0.3em] text-neon-pink/80 uppercase">Shield line</p>
+  <div data-cannon class="absolute bottom-20 left-1/2 -translate-x-1/2">
+    <img src="/art/sprite-turret.webp" alt="" draggable="false" class="invader-sprite h-28 w-28 drop-shadow-[0_0_18px_rgba(94,242,255,0.7)]">
   </div>
   <div data-wave class="pointer-events-none absolute inset-x-0 top-1/3 text-center"></div>
   <div class="absolute inset-x-0 bottom-0 flex items-center gap-4 border-t border-white/10 bg-void-900/90 px-5 py-4 backdrop-blur">
@@ -63,6 +65,9 @@ export default async function invaders(shell, game, api) {
     const arena = shell.body.querySelector('[data-arena]');
     const input = shell.body.querySelector('[data-input]');
     const cannon = shell.body.querySelector('[data-cannon]');
+    // The sky over the district: a storm plate with live rain.
+    const sky = createRain(shell.body.querySelector('[data-sky]'), { url: `/art/game-invaders${innerWidth / innerHeight < 0.9 ? '-tall' : ''}.webp`, drops: 0.2, rain: 1.2 });
+    shell.onCleanup = () => sky.destroy();
     const lastShot = shell.body.querySelector('[data-last]');
     const banner = shell.body.querySelector('[data-wave]');
 
@@ -96,13 +101,16 @@ export default async function invaders(shell, game, api) {
     function spawn(entry, fall) {
         const [q, answer] = entry;
         const el = h(`
-<div class="enemy absolute w-64 -translate-x-1/2">
-  <div class="enemy-ship mx-auto mb-1"></div>
-  <div class="rounded-xl border border-neon-pink/50 bg-void-900/90 px-3 py-2 font-mono text-[13px] leading-snug shadow-[0_0_20px_rgba(255,79,216,0.25)]">${promptHtml(q)}</div>
+<div class="enemy absolute -translate-x-1/2" style="width:min(16rem,68vw)">
+  <img src="/art/sprite-drone.webp" alt="" draggable="false" class="invader-sprite invader-hover mx-auto -mb-2 h-20 w-28 object-contain">
+  <div class="rounded-xl border border-neon-pink/50 bg-void-900/90 px-3 py-2 font-mono text-sm leading-snug shadow-[0_0_20px_rgba(255,79,216,0.25)]">${promptHtml(q)}</div>
   <p data-hint class="mt-1 text-center font-mono text-xs text-neon-gold opacity-0 transition-opacity"></p>
 </div>`);
-        el.style.left = `${12 + Math.random() * 76}%`;
         arena.append(el);
+        // Keep the whole enemy, bubble included, inside the arena on narrow screens.
+        const half = el.offsetWidth / 2 + 8;
+        const room = Math.max(0, arena.clientWidth - half * 2);
+        el.style.left = `${half + Math.random() * room}px`;
         const enemy = { el, q, answer, props: props(entry), y: -40, fall, hinted: false, dead: false };
         enemies.push(enemy);
         total++;
@@ -116,8 +124,8 @@ export default async function invaders(shell, game, api) {
             if (!lines.some(line => line[1] === entry[1])) lines.push(entry);
         }
         const el = h(`
-<div class="absolute left-1/2 w-[30rem] -translate-x-1/2">
-  <div class="boss-ship mx-auto mb-2"></div>
+<div class="absolute left-1/2 w-[min(30rem,94vw)] -translate-x-1/2">
+  <img src="/art/sprite-boss.webp" alt="" draggable="false" class="invader-sprite invader-hover mx-auto -mb-3 h-32 w-56 object-contain">
   <div class="rounded-2xl border-2 border-neon-violet bg-void-900/95 p-4 font-mono text-sm shadow-[0_0_40px_rgba(164,139,255,0.45)]">
     <p class="mb-2 text-xs font-bold tracking-widest text-neon-violet uppercase">Boss &middot; .mothership {</p>
     ${lines.map((line, index) => `<p data-line="${index}" class="rounded px-2 py-0.5 transition">${promptHtml(line[0])}</p>`).join('')}
@@ -215,6 +223,8 @@ export default async function invaders(shell, game, api) {
         }
     });
     shell.onPauseChange = paused => {
+        if (paused) sky.pause();
+        else sky.resume();
         if (!paused) input.focus();
     };
     shell.body.addEventListener('pointerdown', () => setTimeout(() => input.focus(), 0));

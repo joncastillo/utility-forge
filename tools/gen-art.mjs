@@ -46,16 +46,18 @@ console.log(`${todo.length} shots to render`);
 // Queue everything at once, so ComfyUI loads Krea once for the whole batch.
 const jobs = [];
 for (const [index, shot] of todo.entries()) {
-    const text = `${shot.prompt} ${style}`;
+    // raw: a sprite on black, without the scene style.
+    const text = shot.raw ? shot.prompt : `${shot.prompt} ${style}`;
     const { prompt_id: id } = await json(`${comfy}/prompt`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: graph(text, shot.w, shot.h, seedBase * 1000 + index + 1, `utility-forge/${shot.id}`), client_id: 'utility-forge-art' }) });
     jobs.push({ shot, id });
 }
 
 const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage();
-async function toWebp(png, out, width, quality) {
+// cutout: the picture was rendered on black; turn the black into transparency.
+async function toWebp(png, out, width, quality, cutout = false) {
     const data = `data:image/png;base64,${fs.readFileSync(png).toString('base64')}`;
-    const webp = await page.evaluate(async ({ data, width, quality }) => {
+    const webp = await page.evaluate(async ({ data, width, quality, cutout }) => {
         const image = new Image();
         image.src = data;
         await image.decode();
@@ -63,9 +65,19 @@ async function toWebp(png, out, width, quality) {
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(image.naturalWidth * scale);
         canvas.height = Math.round(image.naturalHeight * scale);
-        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        const context = canvas.getContext('2d');
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        if (cutout) {
+            const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+            const d = pixels.data;
+            for (let i = 0; i < d.length; i += 4) {
+                const t = Math.min(1, Math.max(0, (Math.max(d[i], d[i + 1], d[i + 2]) - 8) / 30));
+                d[i + 3] = Math.round(255 * t * t * (3 - 2 * t));
+            }
+            context.putImageData(pixels, 0, 0);
+        }
         return canvas.toDataURL('image/webp', quality);
-    }, { data, width, quality });
+    }, { data, width, quality, cutout });
     fs.writeFileSync(out, Buffer.from(webp.split(',')[1], 'base64'));
 }
 
@@ -85,7 +97,7 @@ for (const { shot, id } of jobs) {
     const url = `${comfy}/view?filename=${encodeURIComponent(image.filename)}&subfolder=${encodeURIComponent(image.subfolder)}&type=${image.type}`;
     const png = path.join(srcDir, `${shot.id}.png`);
     fs.writeFileSync(png, Buffer.from(await (await fetch(url)).arrayBuffer()));
-    await toWebp(png, path.join(outDir, `${shot.id}.webp`), 0, 0.84);
+    await toWebp(png, path.join(outDir, `${shot.id}.webp`), shot.raw ? 512 : 0, shot.raw ? 0.9 : 0.84, !!shot.raw);
     await toWebp(png, path.join(outDir, `${shot.id}.lq.webp`), 48, 0.5);
     console.log(`${new Date().toLocaleTimeString()} saved ${shot.id} (${Math.round(fs.statSync(path.join(outDir, `${shot.id}.webp`)).size / 1024)} KB)`);
 }
