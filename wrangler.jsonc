@@ -1,0 +1,7 @@
+{
+  // utility-forge.joncastillo.dev: the game as static assets. Deploy with `npm run deploy` (builds dist/, then wrangler deploy).
+  "name": "utility-forge",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "utility-forge.joncastillo.dev", "custom_domain": true }]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "utility-forge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A 3D browser game for learning Tailwind CSS utilities.",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node build.js",
+    "deploy": "node build.js && npx wrangler deploy"
+  },
+  "dependencies": {
+    "@tailwindcss/browser": "^4.3.5",
+    "three": "^0.187.0"
+  }
+}

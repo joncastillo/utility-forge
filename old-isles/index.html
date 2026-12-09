@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>The Unstyled Isles · a Tailwind adventure</title>
+    <link rel="stylesheet" href="/old-isles/css/game.css">
+    <script src="/old-isles/data/codex.js" defer></script>
+    <script src="/old-isles/data/puzzles.js" defer></script>
+    <script src="/old-isles/src/audio.js" defer></script>
+    <script src="/old-isles/src/sandbox.js" defer></script>
+    <script src="/old-isles/src/world.js" defer></script>
+    <script src="/old-isles/src/ui.js" defer></script>
+    <script src="/old-isles/src/panel.js" defer></script>
+    <script src="/old-isles/src/main.js" defer></script>
+</head>
+<body>
+    <div id="sky" aria-hidden="true"><div class="aurora"></div><div class="stars"></div><div class="stars stars--far"></div></div>
+
+    <div id="viewport" aria-hidden="true">
+        <div id="camera"><div id="world"></div></div>
+    </div>
+
+    <header id="hud" hidden>
+        <div class="hud-place">
+            <p class="hud-topic" id="hud-topic"></p>
+            <h2 class="hud-island" id="hud-island"></h2>
+            <div class="hud-dots" id="hud-dots"></div>
+        </div>
+        <div class="hud-right">
+            <div class="hud-stats"><span id="hud-altars"></span><span id="hud-runes"></span></div>
+            <nav class="hud-buttons">
+                <button id="btn-codex" class="tool" type="button">Codex <kbd>C</kbd></button>
+                <button id="btn-sound" class="tool" type="button"><span>Sound on</span> <kbd>M</kbd></button>
+                <button id="btn-menu" class="tool" type="button" aria-label="Menu">Menu</button>
+            </nav>
+        </div>
+    </header>
+
+    <div id="prompt" hidden></div>
+
+    <div id="dialog" hidden>
+        <div class="tilly"><div class="tilly-lantern"><i></i><i></i></div></div>
+        <div class="dialog-body">
+            <p class="dialog-name">Tilly</p>
+            <p class="dialog-text" id="dialog-text"></p>
+            <p class="dialog-next"><kbd>Space</kbd> continue</p>
+        </div>
+    </div>
+
+    <section id="panel" hidden aria-label="Rune altar">
+        <div class="panel-card">
+            <header class="panel-head">
+                <div class="panel-glyph" id="panel-glyph"></div>
+                <div class="panel-heading">
+                    <p class="panel-island" id="panel-island"></p>
+                    <h2 class="panel-title" id="panel-title"></h2>
+                </div>
+                <button class="panel-close" id="panel-close" type="button" title="Back to the isle (Esc)">Back to the isle <kbd>Esc</kbd></button>
+            </header>
+            <div class="panel-body">
+                <div class="scry">
+                    <div class="scry-stage">
+                        <div class="scry-frame" id="scry-frame">
+                            <div class="scry-scale" id="scry-scale"></div>
+                            <div class="xray" id="xray" hidden>
+                                <div class="xray-view"><div class="xray-stage" id="xray-stage"></div></div>
+                                <p class="xray-caption" id="xray-caption"></p>
+                            </div>
+                        </div>
+                        <p class="scry-size" id="scry-size"></p>
+                    </div>
+                    <div class="scry-tools">
+                        <button id="btn-xray" type="button" class="tool">X-ray box model</button>
+                        <div class="tide" id="tide" hidden>
+                            <label for="tide-range">Tide (window width) <output id="tide-out"></output></label>
+                            <input id="tide-range" type="range" min="320" max="1700" step="10">
+                            <span class="tide-bps" id="tide-bps"></span>
+                        </div>
+                        <div class="shape" id="shape" hidden>
+                            <button type="button" data-shape="wide" class="tool">Wide window</button>
+                            <button type="button" data-shape="tall" class="tool">Tall window</button>
+                        </div>
+                        <button id="btn-reset" type="button" class="tool tool--quiet">Reset altar</button>
+                    </div>
+                    <div class="pouch" id="pouch">
+                        <p class="pouch-head"><b>Rune pouch</b> <span id="pouch-into"></span></p>
+                        <div class="pouch-chips" id="pouch-chips"></div>
+                    </div>
+                </div>
+                <div class="spell">
+                    <div class="tilly-says">
+                        <div class="tilly tilly--small"><div class="tilly-lantern"><i></i><i></i></div></div>
+                        <p id="panel-story"></p>
+                    </div>
+                    <ol class="howto" id="howto" hidden>
+                        <li><b>Pick a slot</b> on this side. The dashed box in the scene shows which part it styles.</li>
+                        <li><b>Hover a rune</b> in the pouch under the scene to preview it. <b>Click</b> to cast it; click again to take it off. Some runes are decoys.</li>
+                        <li>A <b>goal</b> turns green as soon as the scene matches it. Stuck? Ask Tilly for a hint.</li>
+                    </ol>
+                    <div class="panel-hint" id="panel-hint" hidden></div>
+                    <ol class="goals" id="goals"></ol>
+                    <div class="targets" id="targets"></div>
+                    <div class="forge" id="forge" hidden>
+                        <label for="forge-css">Forge CSS <span>Tailwind reads this as part of the stylesheet</span></label>
+                        <textarea id="forge-css" spellcheck="false" rows="7"></textarea>
+                    </div>
+                    <div class="suggest" id="suggest"></div>
+                    <details class="compiled" open>
+                        <summary>What Tailwind wrote</summary>
+                        <div id="compiled-body"></div>
+                    </details>
+                    <div class="altar-runes" id="altar-runes"></div>
+                    <footer class="spell-foot">
+                        <button id="btn-hint" type="button" class="tool">Ask Tilly for a hint</button>
+                        <div class="solved-banner" id="solved" hidden>
+                            <strong>Altar restored!</strong>
+                            <button id="btn-return" type="button" class="tool tool--gold">Return to the isle</button>
+                        </div>
+                    </footer>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="codex" hidden aria-label="Codex of runes">
+        <div class="codex-card">
+            <header class="codex-head">
+                <div>
+                    <h2>Codex of Runes</h2>
+                    <p id="codex-progress"></p>
+                </div>
+                <input id="codex-search" type="search" placeholder="Search runes..." autocomplete="off">
+                <button id="codex-close" class="panel-close" type="button">Close <kbd>Esc</kbd></button>
+            </header>
+            <div class="codex-body">
+                <div class="codex-list" id="codex-list"></div>
+                <aside class="codex-detail" id="codex-detail"></aside>
+            </div>
+        </div>
+    </section>
+
+    <section id="menu" hidden aria-label="Menu">
+        <div class="menu-card">
+            <h2>Paused</h2>
+            <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys walk. Click a tile to travel there, click an altar to walk to it.</p>
+            <p><kbd>E</kbd> inspects an altar. <kbd>C</kbd> opens the codex. <kbd>M</kbd> mutes. <kbd>Esc</kbd> closes things.</p>
+            <p>At an altar, type classes into the rune slots. Goals light up as soon as the browser agrees, so any class with the same result counts.</p>
+            <div class="menu-actions">
+                <button id="menu-resume" type="button" class="tool tool--gold">Resume</button>
+                <button id="menu-reset" type="button" class="tool tool--danger">Erase progress</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="ending" hidden aria-label="The end">
+        <div class="menu-card ending-card">
+            <p class="title-kicker">The Forge burns again</p>
+            <h2>The Isles are styled</h2>
+            <p>You restored every altar and found <b id="ending-runes"></b> runes.</p>
+            <p>Everything is still here: open the codex to review what each rune compiles to, or revisit an altar and solve it another way.</p>
+            <button id="ending-close" type="button" class="tool tool--gold">Keep exploring</button>
+        </div>
+    </section>
+
+    <section id="title">
+        <div class="title-card">
+            <p class="title-kicker">A Tailwind CSS adventure</p>
+            <h1 class="title-logo"><span>The Unstyled</span><span>Isles</span></h1>
+            <p class="title-blurb">The Preflight Fog has reset every style on the archipelago. Walk the floating isles, rewrite their utilities at the rune altars, raise the bridges, and relight the Forge.</p>
+            <div class="title-actions">
+                <button id="btn-continue" class="tool tool--gold big" type="button" hidden>Continue</button>
+                <button id="btn-begin" class="tool big" type="button">Begin the journey</button>
+            </div>
+            <p class="title-keys"><kbd>W A S D</kbd> or arrows to walk · click to travel · <kbd>E</kbd> inspect · <kbd>C</kbd> codex · <kbd>M</kbd> sound</p>
+        </div>
+    </section>
+
+    <div id="toasts" aria-live="polite"></div>
+    <div id="fx" aria-hidden="true"></div>
+    <div id="probe-host" aria-hidden="true"></div>
+</body>
+</html>

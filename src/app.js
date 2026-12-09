@@ -1,0 +1,537 @@
+// Utility Forge: title screen, the 3D course map, lessons, and the game runner.
+import { CHAPTERS } from '../data/course.js';
+import { state, save, reset, record, rank, chapterOpen, chapterCleared } from './core/state.js';
+import { h, esc, ticker, starsHtml, toast, createShell } from './core/ui.js';
+import { sfx } from './core/sfx.js';
+import { fx } from './core/fx.js';
+import { runLesson } from './lesson.js';
+
+const root = document.getElementById('app');
+const params = new URLSearchParams(location.search);
+window.__autotest = params.has('autotest');
+if (params.has('unlock') || window.__autotest) state.unlockAll = true;
+sfx.setMuted(!!state.muted || window.__autotest);
+
+export const GAME_TYPES = {
+    invaders: {
+        load: () => import('./games/invaders.js'), name: 'Class Invaders', icon: '&#128126;', accent: 'neon-pink',
+        how: 'Enemies carry CSS or a plain request. Type a class that does the same and press Enter to fire.',
+        stats: [{ id: 'score', label: 'Score' }, { id: 'combo', label: 'Combo' }, { id: 'shields', label: 'Shields' }]
+    },
+    flexdash: {
+        load: () => import('./games/flexdash.js'), name: 'Flex Dash', icon: '&#9889;', accent: 'neon-lime',
+        how: 'Walls rush at your crew. Hit the hotkeys to change the flex classes so every block fits its hole.',
+        stats: [{ id: 'score', label: 'Score' }, { id: 'walls', label: 'Walls' }, { id: 'lives', label: 'Lives' }]
+    },
+    gridsniper: {
+        load: () => import('./games/gridsniper.js'), name: 'Grid Sniper', icon: '&#127919;', accent: 'neon-violet',
+        how: 'Type col and row classes to land the tile exactly on the target, as many as you can before time runs out.',
+        stats: [{ id: 'score', label: 'Score' }, { id: 'hits', label: 'Hits' }, { id: 'streak', label: 'Streak' }]
+    },
+    stopper: {
+        load: () => import('./games/scalestopper.js'), name: 'Scale Stopper', icon: '&#9201;', accent: 'neon-gold',
+        how: 'A value runs up and down the scale. Press Space at the right moment. Reflexes plus knowing the scale.',
+        stats: [{ id: 'round', label: 'Round' }, { id: 'perfect', label: 'Perfect' }, { id: 'score', label: 'Score' }]
+    },
+    mockup: {
+        load: () => import('./games/mockup.js'), name: 'Mockup Rush', icon: '&#127912;', accent: 'neon-cyan',
+        how: 'Rebuild the target design against the clock. Hover runes to preview, click to cast, G to overlay the target.',
+        stats: [{ id: 'level', label: 'Build' }, { id: 'time', label: 'Time' }, { id: 'match', label: 'Match' }]
+    }
+};
+
+const chapterStars = index => {
+    const games = CHAPTERS[index].games;
+    return { stars: games.reduce((sum, game) => sum + (state.stars[game.id] || 0), 0), max: games.length * 3 };
+};
+const isOpen = index => chapterOpen(CHAPTERS, index);
+
+// ---------------------------------------------------------------- the map
+
+let hub = null;
+let hubLayer = null;
+let hud = null;
+let busy = false;
+
+async function buildHub() {
+    hubLayer = h('<div class="absolute inset-0"></div>');
+    root.append(hubLayer);
+    let createHub = null;
+    try {
+        ({ createHub } = await import('./hub.js'));
+    } catch (error) {
+        console.warn('3D map unavailable', error);
+    }
+    hub = createHub?.(hubLayer, {
+        chapters: CHAPTERS, isOpen, starsFor: chapterStars, selected: Math.min(state.chapter || 0, CHAPTERS.length - 1),
+        onPick: index => selectChapter(index, true)
+    }) || flatHub();
+    hud = h(`
+<div class="pointer-events-none absolute inset-0 z-10">
+  <div class="pointer-events-auto absolute top-4 left-5 flex items-center gap-3">
+    <div class="grid size-11 place-items-center rounded-2xl bg-linear-to-br from-neon-cyan to-neon-violet text-xl font-black text-void-950 shadow-[0_0_24px_rgba(94,242,255,0.5)]">U</div>
+    <div>
+      <p class="text-lg leading-tight font-black tracking-wide">UTILITY FORGE</p>
+      <p data-rank class="text-xs text-slate-400"></p>
+    </div>
+  </div>
+  <div class="pointer-events-auto absolute top-4 right-5 flex items-center gap-2">
+    <div class="rounded-xl border border-white/10 bg-void-900/80 px-3 py-1.5 font-mono text-sm backdrop-blur"><span class="text-neon-gold">&#9733;</span> <span data-total></span></div>
+    <button data-act="mute" class="rounded-xl border border-white/10 bg-void-900/80 px-3 py-1.5 text-sm backdrop-blur hover:bg-white/10" title="Sound (M)"></button>
+    <button data-act="reset" class="rounded-xl border border-white/10 bg-void-900/80 px-3 py-1.5 text-sm text-slate-400 backdrop-blur hover:bg-white/10">Reset</button>
+  </div>
+  <aside data-card class="pointer-events-auto absolute top-20 right-5 bottom-16 flex w-[25rem] max-w-[calc(100%-2.5rem)] flex-col"></aside>
+  <p class="absolute bottom-4 left-5 text-sm text-slate-400"><kbd class="rounded bg-white/10 px-1.5">&larr;</kbd> <kbd class="rounded bg-white/10 px-1.5">&rarr;</kbd> choose an island &middot; <kbd class="rounded bg-white/10 px-1.5">Enter</kbd> play next &middot; <kbd class="rounded bg-white/10 px-1.5">L</kbd> lesson &middot; <kbd class="rounded bg-white/10 px-1.5">1</kbd>-<kbd class="rounded bg-white/10 px-1.5">3</kbd> a game</p>
+</div>`);
+    hubLayer.append(hud);
+    hud.addEventListener('click', onHudClick);
+    renderHud();
+}
+
+// A plain fallback when WebGL is not available: the islands as a row of tiles.
+function flatHub() {
+    const box = h('<div class="absolute inset-x-5 top-24 bottom-16 grid grid-cols-3 content-start gap-3 overflow-y-auto pr-[27rem] lg:grid-cols-4"></div>');
+    hubLayer.append(box);
+    let selected = Math.min(state.chapter || 0, CHAPTERS.length - 1);
+    const api = {
+        get selected() {
+            return selected;
+        },
+        select(index) {
+            selected = index;
+            api.refresh();
+        },
+        refresh() {
+            box.innerHTML = CHAPTERS.map((chapter, index) => `
+<button data-flat="${index}" class="rounded-2xl border bg-void-900 p-4 text-left transition hover:-translate-y-1 ${index === selected ? 'border-white/60' : 'border-white/10'} ${isOpen(index) ? '' : 'opacity-40'}">
+  <p class="text-3xl font-black" style="color:${chapter.color}">${index + 1}</p><p class="font-semibold">${esc(chapter.title)}</p>
+</button>`).join('');
+        },
+        pause() {},
+        resume() {}
+    };
+    box.addEventListener('click', event => {
+        const tile = event.target.closest('[data-flat]');
+        if (tile) selectChapter(Number(tile.dataset.flat), true);
+    });
+    api.refresh();
+    return api;
+}
+
+function renderHud() {
+    if (!hud) return;
+    const current = rank();
+    hud.querySelector('[data-rank]').innerHTML = `${esc(current.title)}${current.next ? ` &middot; ${current.next.at - current.stars} &#9733; to ${esc(current.next.title)}` : ''}`;
+    hud.querySelector('[data-total]').textContent = `${current.stars} / ${CHAPTERS.reduce((sum, chapter) => sum + chapter.games.length * 3, 0)}`;
+    hud.querySelector('[data-act="mute"]').innerHTML = sfx.muted ? '&#128263; Off' : '&#128266; On';
+    renderCard();
+}
+
+function nextGameIndex(chapter) {
+    if (!state.lessons[chapter.id]) return -1;
+    const index = chapter.games.findIndex(game => !(state.stars[game.id] >= 1));
+    if (index !== -1) return index;
+    const short = chapter.games.findIndex(game => (state.stars[game.id] || 0) < 3);
+    return short === -1 ? 0 : short;
+}
+
+function renderCard() {
+    const index = hub.selected;
+    const chapter = CHAPTERS[index];
+    const open = isOpen(index);
+    const card = hud.querySelector('[data-card]');
+    const lessonDone = !!state.lessons[chapter.id];
+    const next = nextGameIndex(chapter);
+    card.innerHTML = `
+<div class="animate-rise flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-white/10 bg-void-900/85 shadow-2xl backdrop-blur-md">
+  <div class="relative overflow-hidden px-6 pt-5 pb-4">
+    <div class="absolute -top-16 -right-10 size-48 rounded-full opacity-25 blur-3xl" style="background:${chapter.color}"></div>
+    <p class="text-xs font-bold tracking-[0.25em] uppercase" style="color:${chapter.color}">Chapter ${index + 1} of ${CHAPTERS.length}</p>
+    <h2 class="mt-1 text-3xl leading-tight font-black">${esc(chapter.title)}</h2>
+    <p class="mt-1.5 text-slate-300">${esc(chapter.blurb)}</p>
+    ${chapterCleared(chapter) ? '<p class="mt-2 inline-block rounded-full bg-neon-lime/15 px-2.5 py-0.5 text-xs font-bold text-neon-lime">Cleared</p>' : ''}
+  </div>
+  ${open ? `
+  <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pb-4">
+    <button data-lesson class="group flex items-center gap-3 rounded-2xl border p-3 text-left transition hover:bg-white/5 ${lessonDone ? 'border-white/10' : 'border-white/40 animate-glow'}">
+      <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-2xl">&#128214;</span>
+      <span class="min-w-0 flex-1"><span class="block font-bold">Lesson <kbd class="ml-1 rounded bg-white/10 px-1.5 text-xs font-normal">L</kbd></span><span class="block text-sm text-slate-400">${chapter.lesson.length} interactive cards</span></span>
+      <span class="text-sm font-bold ${lessonDone ? 'text-neon-lime' : 'text-neon-gold'}">${lessonDone ? '&#10003; Read' : 'Start here'}</span>
+    </button>
+    ${chapter.games.map((game, g) => {
+        const type = GAME_TYPES[game.type];
+        const stars = state.stars[game.id] || 0;
+        const locked = !lessonDone;
+        return `
+    <button data-game="${g}" ${locked ? 'disabled' : ''} class="flex items-start gap-3 rounded-2xl border p-3 text-left transition enabled:hover:bg-white/5 disabled:opacity-40 ${g === next ? 'border-white/40' : 'border-white/10'}">
+      <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-2xl">${type.icon}</span>
+      <span class="min-w-0 flex-1">
+        <span class="flex items-center gap-2"><span class="truncate font-bold">${esc(game.title)}</span>${locked ? '' : `<kbd class="rounded bg-white/10 px-1.5 text-xs">${g + 1}</kbd>`}</span>
+        <span class="mt-0.5 block text-xs leading-snug text-slate-400">${esc(type.how)}</span>
+        <span class="mt-1 flex items-center gap-2">${starsHtml(stars, 3, 'text-base')}${state.best[game.id] ? `<span class="font-mono text-xs text-slate-500">best ${state.best[game.id].toLocaleString()}</span>` : ''}</span>
+      </span>
+    </button>`;
+    }).join('')}
+    ${lessonDone ? '' : '<p class="px-2 text-center text-xs text-slate-500">Read the lesson to unlock the games.</p>'}
+  </div>` : `
+  <div class="grid flex-1 place-items-center p-6 text-center">
+    <div><p class="text-5xl">&#128274;</p><p class="mt-3 font-bold">Locked</p><p class="mt-1 text-sm text-slate-400">Clear chapter ${index}, <b>${esc(CHAPTERS[index - 1].title)}</b>: read its lesson and earn at least one star in each of its games.</p></div>
+  </div>`}
+</div>`;
+}
+
+function onHudClick(event) {
+    if (busy) return;
+    const act = event.target.closest('[data-act]')?.dataset.act;
+    if (act === 'mute') toggleMute();
+    if (act === 'reset' && confirm('Erase all your stars and progress?')) {
+        reset();
+        hub.select(0);
+        renderHud();
+    }
+    if (event.target.closest('[data-lesson]')) openLesson(hub.selected);
+    const game = event.target.closest('[data-game]');
+    if (game && !game.disabled) play(hub.selected, Number(game.dataset.game));
+}
+
+function toggleMute() {
+    state.muted = !sfx.muted;
+    sfx.setMuted(state.muted);
+    save();
+    renderHud();
+    sfx.click();
+}
+
+function selectChapter(index, fromClick = false) {
+    if (index < 0 || index >= CHAPTERS.length) return;
+    if (index !== hub.selected) sfx.whoosh();
+    else if (fromClick && isOpen(index)) return startNext();
+    hub.select(index);
+    state.chapter = index;
+    save();
+    renderCard();
+}
+
+function startNext() {
+    const index = hub.selected;
+    if (!isOpen(index)) return sfx.miss();
+    const chapter = CHAPTERS[index];
+    const next = nextGameIndex(chapter);
+    if (next === -1) openLesson(index);
+    else play(index, next);
+}
+
+document.addEventListener('keydown', event => {
+    if (busy || !hud || document.querySelector('[data-title]')) return;
+    if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+    const key = event.key;
+    if (key === 'ArrowRight' || key === 'd') selectChapter(hub.selected + 1);
+    else if (key === 'ArrowLeft' || key === 'a') selectChapter(hub.selected - 1);
+    else if (key === 'Enter') startNext();
+    else if (key === 'l' || key === 'L') isOpen(hub.selected) && openLesson(hub.selected);
+    else if (key === 'm' || key === 'M') toggleMute();
+    else if (/^[1-9]$/.test(key)) {
+        const g = Number(key) - 1;
+        const chapter = CHAPTERS[hub.selected];
+        if (isOpen(hub.selected) && state.lessons[chapter.id] && chapter.games[g]) play(hub.selected, g);
+    } else return;
+    event.preventDefault();
+});
+
+// ---------------------------------------------------------------- lessons
+
+async function openLesson(index) {
+    if (busy) return;
+    busy = true;
+    sfx.open();
+    const chapter = CHAPTERS[index];
+    const result = await runLesson(root, chapter, index + 1);
+    busy = false;
+    if (result === 'done' && !state.lessons[chapter.id]) {
+        state.lessons[chapter.id] = true;
+        save();
+        toast(`<b>Lesson complete.</b> The ${chapter.games.length} games of <b>${esc(chapter.title)}</b> are open.`, 'gold');
+    }
+    hub.refresh();
+    renderHud();
+}
+
+// ---------------------------------------------------------------- games
+
+let current = null;
+
+async function play(chapterIndex, gameIndex, { bot = false } = {}) {
+    if (busy && !bot) return null;
+    busy = true;
+    const chapter = CHAPTERS[chapterIndex];
+    const game = chapter.games[gameIndex];
+    const type = GAME_TYPES[game.type];
+    hub.pause();
+    hubLayer.classList.add('hidden');
+    const wasOpen = CHAPTERS.map((_, index) => isOpen(index));
+
+    const shell = createShell(root, { title: game.title, subtitle: `Chapter ${chapterIndex + 1} · ${type.name}`, accent: type.accent, stats: type.stats });
+    shell.destroyed = false;
+    const stops = [];
+    let hooks = null;
+    const api = {
+        loop(fn) {
+            const stop = ticker(dt => {
+                if (shell.destroyed || shell.over) return stop();
+                if (!shell.paused) fn(dt);
+            });
+            stops.push(stop);
+            return stop;
+        },
+        stars: id => state.stars[id] || 0,
+        test: value => {
+            hooks = value;
+        }
+    };
+    current = { shell, hooks: () => hooks };
+    const interrupted = new Promise(resolve => {
+        shell.onQuit = () => resolve({ interrupt: 'map' });
+        shell.onRetry = () => resolve({ interrupt: 'retry' });
+    });
+    const cleanup = () => {
+        shell.destroyed = true;
+        shell.over = true;
+        stops.forEach(stop => stop());
+        shell.onCleanup?.();
+        fx.clear();
+        shell.destroy();
+        current = null;
+    };
+
+    let botStop = null;
+    const module = await type.load();
+    const running = module.default(shell, game, api);
+    if (bot) botStop = startBot(game, shell, () => hooks);
+    const result = await Promise.race([running, interrupted]);
+    botStop?.();
+
+    let choice;
+    if (result.interrupt) {
+        choice = result.interrupt;
+    } else {
+        const improved = record(game.id, result);
+        const last = chapterIndex === CHAPTERS.length - 1 && gameIndex === chapter.games.length - 1;
+        const shown = shell.results({ ...result, title: game.title, best: state.best[game.id], improved, hasNext: !last });
+        choice = bot ? (await new Promise(resolve => setTimeout(resolve, 300)), 'map') : await shown;
+        const unlocked = CHAPTERS.findIndex((_, index) => isOpen(index) && !wasOpen[index]);
+        if (unlocked !== -1) setTimeout(() => toast(`<b>Chapter ${unlocked + 1} unlocked:</b> ${esc(CHAPTERS[unlocked].title)}`, 'gold'), 400);
+        if (bot) {
+            cleanup();
+            busy = false;
+            hubLayer.classList.remove('hidden');
+            hub.resume();
+            return result;
+        }
+    }
+    cleanup();
+    busy = false;
+    if (choice === 'retry') return play(chapterIndex, gameIndex);
+    if (choice === 'next') {
+        if (gameIndex + 1 < chapter.games.length) return play(chapterIndex, gameIndex + 1);
+        if (chapterIndex + 1 < CHAPTERS.length && isOpen(chapterIndex + 1)) {
+            backToMap(chapterIndex + 1);
+            return openLesson(chapterIndex + 1);
+        }
+    }
+    backToMap(chapterIndex);
+    return result;
+}
+
+function backToMap(index) {
+    hubLayer.classList.remove('hidden');
+    hub.resume();
+    hub.select(index);
+    state.chapter = index;
+    save();
+    hub.refresh();
+    renderHud();
+}
+
+// ---------------------------------------------------------------- title
+
+function title() {
+    const current = rank();
+    const started = Object.keys(state.lessons).length > 0;
+    const el = h(`
+<div data-title class="absolute inset-0 z-20 grid place-items-center bg-[radial-gradient(ellipse_at_center,rgba(4,4,12,0.2),rgba(4,4,12,0.85)_75%)] text-center">
+  <div class="animate-pop">
+    <p class="mb-3 text-sm font-bold tracking-[0.5em] text-neon-cyan uppercase">Learn Tailwind CSS by playing</p>
+    <h1 class="bg-linear-to-b from-white via-neon-cyan to-neon-violet bg-clip-text text-7xl font-black tracking-tight text-transparent drop-shadow-[0_0_40px_rgba(94,242,255,0.35)] md:text-8xl">UTILITY<br>FORGE</h1>
+    <p class="mx-auto mt-5 max-w-xl text-lg text-slate-300">${CHAPTERS.length} chapters from your very first class to custom variants. Five kinds of skill games: shoot, dash, snipe, time and build.</p>
+    <button data-start class="mt-8 rounded-2xl bg-neon-cyan px-10 py-4 text-xl font-black text-void-950 shadow-[0_0_40px_rgba(94,242,255,0.55)] transition hover:scale-105">${started ? 'Continue' : 'Start'} <kbd class="ml-2 rounded bg-void-950/20 px-2 text-sm">Enter</kbd></button>
+    ${started ? `<p class="mt-4 text-sm text-slate-400">${esc(current.title)} &middot; ${current.stars} &#9733;</p>` : ''}
+  </div>
+</div>`);
+    hubLayer.append(el);
+    hud.classList.add('hidden');
+    return new Promise(resolve => {
+        const go = () => {
+            document.removeEventListener('keydown', onKey);
+            sfx.open();
+            el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350 }).onfinish = () => el.remove();
+            hud.classList.remove('hidden');
+            resolve();
+        };
+        const onKey = event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                go();
+            }
+        };
+        document.addEventListener('keydown', onKey);
+        el.querySelector('[data-start]').addEventListener('click', go);
+    });
+}
+
+// ---------------------------------------------------------------- self-test bots
+
+function startBot(game, shell, getHooks) {
+    let stopped = false;
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    (async () => {
+        let lastLevel = null;
+        let width = 0;
+        while (!stopped && !shell.over && !shell.destroyed) {
+            const hooks = getHooks();
+            if (!hooks) {
+                await wait(100);
+                continue;
+            }
+            if (game.type === 'invaders') {
+                const targets = hooks.targets();
+                if (targets.length) await hooks.fire(targets[0]);
+                await wait(350);
+            } else if (game.type === 'flexdash') {
+                const target = hooks.target();
+                if (target) for (const [group, option] of Object.entries(target)) hooks.set(group, option);
+                await wait(120);
+            } else if (game.type === 'gridsniper') {
+                const target = hooks.target();
+                if (target) await hooks.type(target);
+                await wait(400);
+            } else if (game.type === 'stopper') {
+                const round = hooks.round();
+                if (round && round.index === round.target) hooks.stop();
+                await wait(10);
+            } else if (game.type === 'mockup') {
+                const level = hooks.get();
+                if (level.level && level.level !== lastLevel) {
+                    console.log(`AUTOTEST level ${level.level}`);
+                    lastLevel = level.level;
+                    width = 0;
+                    level.solve();
+                } else if (level.pct) {
+                    console.log(`AUTOTEST match ${level.level} ${level.pct().toFixed(3)} ${JSON.stringify(level.results())}`);
+                }
+                if (level.widths > 1) {
+                    width = (width + 1) % level.widths;
+                    level.setWidth(width);
+                }
+                await wait(700);
+            }
+        }
+    })();
+    return () => {
+        stopped = true;
+    };
+}
+
+async function lessonCheck(chapter, index) {
+    // Click every chip of every card and note any class that produced no CSS.
+    const missing = [];
+    const running = runLesson(root, chapter, index + 1);
+    const section = root.lastElementChild;
+    for (let card = 0; card < chapter.lesson.length; card++) {
+        section.goto(card);
+        for (const chip of section.querySelectorAll('[data-g]')) {
+            chip.click();
+            await new Promise(resolve => setTimeout(resolve, 120));
+            const text = section.querySelector('[data-css]').textContent;
+            for (const match of text.matchAll(/\/\* (\S+): no CSS \*\//g)) missing.push(match[1]);
+        }
+    }
+    section.finish();
+    await running;
+    return [...new Set(missing)];
+}
+
+async function autotest(filter) {
+    const out = document.createElement('pre');
+    out.id = 'autotest';
+    document.body.append(out);
+    const report = [];
+    const push = report.push.bind(report);
+    report.push = line => {
+        push(line);
+        out.textContent = report.join('\n');
+        console.log(`AUTOTEST ${line}`);
+    };
+    const wanted = (game, chapter) => !filter || filter === '1' || game.id.includes(filter) || game.type === filter || chapter.id === filter;
+    if (!filter || filter === '1' || filter === 'lessons') {
+        for (const [index, chapter] of CHAPTERS.entries()) {
+            const missing = await lessonCheck(chapter, index);
+            report.push(`${missing.length ? 'FAIL' : 'PASS'} lesson:${chapter.id}${missing.length ? ` no-css=[${missing}]` : ''}`);
+        }
+    }
+    if (filter !== 'lessons') {
+        for (const [ci, chapter] of CHAPTERS.entries()) {
+            for (const [gi, game] of chapter.games.entries()) {
+                if (!wanted(game, chapter)) continue;
+                const started = performance.now();
+                document.title = `AUTOTEST running ${game.id}`;
+                console.log(`AUTOTEST start ${game.id}`);
+                try {
+                    const result = await play(ci, gi, { bot: true });
+                    const ok = result && result.won && result.stars > 0;
+                    report.push(`${ok ? 'PASS' : 'FAIL'} ${game.id} won=${result?.won} stars=${result?.stars} score=${result?.score} t=${Math.round((performance.now() - started) / 1000)}s${result?.review?.length ? ` review=${result.review.map(item => item.a).join('|')}` : ''}`);
+                } catch (error) {
+                    report.push(`FAIL ${game.id} error=${error.message}`);
+                    busy = false;
+                }
+            }
+        }
+    }
+    document.title = `AUTOTEST ${report.filter(line => line.startsWith('PASS')).length}/${report.length}`;
+}
+
+// ---------------------------------------------------------------- start
+
+(async () => {
+    await buildHub();
+    const view = params.get('view');
+    const chapterParam = Number(params.get('chapter') || 1) - 1;
+    if (params.has('autotest')) {
+        hud.classList.remove('hidden');
+        return autotest(params.get('autotest'));
+    }
+    if (view === 'hub') {
+        selectChapter(chapterParam);
+        return;
+    }
+    if (view === 'lesson') {
+        selectChapter(chapterParam);
+        openLesson(chapterParam);
+        const card = Number(params.get('card') || 1) - 1;
+        if (card > 0) setTimeout(() => root.lastElementChild.goto?.(card), 50);
+        return;
+    }
+    if (view === 'game') {
+        for (const [ci, chapter] of CHAPTERS.entries()) {
+            const gi = chapter.games.findIndex(game => game.id === params.get('id'));
+            if (gi !== -1) {
+                state.lessons[chapter.id] = true;
+                selectChapter(ci);
+                play(ci, gi, { bot: params.has('bot') });
+                return;
+            }
+        }
+    }
+    await title();
+    if (!state.lessons[CHAPTERS[0].id] && !Object.keys(state.stars).length) openLesson(0);
+})();
+
