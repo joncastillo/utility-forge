@@ -32,3 +32,13 @@ Stop at 07:30 AEDT, 2026-12-10.
 Note: someone else added a "Code explainer demo" link to joncastillo-dev/home/public/index.html. Left untouched.
 
 ## Iterations
+
+### 1. Checkpoint: rainy city look, phone layout, accounts (kept, commit 00e82e5, deployed)
+- Judge (quick): 37 -> 74.5, errors 20 -> 0. The first full baseline run was lost to a PC crash.
+- Changed: photoreal district plates + WebGL rain (src/core/rain.js, src/city.js) replace the 3D island map and title;
+  bottom-sheet chapter card, compact game header, lesson and Mockup Rush layouts for 390px; favicon, icons, manifest;
+  accounts (worker/index.js + D1, src/core/account.js), tested locally and with a throwaway user on the live site;
+  course restructured to one unique game per chapter (data/games.js); 92 voiced lines; 47 plates.
+- Rubric: visual polish 4 -> 8, mobile playability 2 -> 6, teaching unchanged (6).
+- Open: new game types, adventure engine and comprehensive lessons are being built in parallel; games not ready are
+  hidden by the READY list in data/games.js. Backlog items 1, 2, 5b, 7 (map and title) done.
