@@ -1,15 +1,17 @@
 /* Hand-written styles for the arcade's scenery: things that utility classes would make unreadable
    (3D tracks, starfields, ships). Everything else on the page is Tailwind. */
 
-html, body { height: 100%; }
+html, body { height: 100%; overscroll-behavior: none; }
+#app { transform-origin: top left; }
 body { margin: 0; overflow: hidden; background: #04040c; color: #e2e8f0; font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
 ::selection { background: rgba(94, 242, 255, 0.35); }
 * { scrollbar-width: thin; scrollbar-color: rgba(164, 139, 255, 0.4) transparent; }
 code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
 button, a, input, [role=button] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 
-/* Touch screens have no keys to press: every keyboard hint goes. */
+/* Touch screens have no keys to press: every keyboard hint goes. Inputs under 16px make iOS zoom in on focus. */
 @media (pointer: coarse) {
+    input, textarea, select { font-size: max(16px, 1em) !important; }
     kbd, .keys-only { display: none !important; }
 }
 @media (pointer: fine) {
@@ -198,7 +200,7 @@ button, a, input, [role=button] { -webkit-tap-highlight-color: transparent; touc
     background: #04040c; box-shadow: 0 14px 44px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .adv-ui { position: relative; flex: 1 1 0; min-height: 0; }
-.adv-land { display: none !important; }
+@container adv (max-aspect-ratio: 999/1000) { .adv-land { display: none !important; } }
 .adv-cam { position: absolute; inset: 0; transition: transform 0.9s cubic-bezier(0.3, 0.7, 0.2, 1); will-change: transform; }
 .adv-cam.is-zoom { transform: scale(1.9); }
 .adv-shade {
@@ -307,7 +309,6 @@ button, a, input, [role=button] { -webkit-tap-highlight-color: transparent; touc
     .adv-ui { position: absolute; inset: 0; pointer-events: none; }
     .adv-ui > * { pointer-events: auto; }
     .adv-port { display: none !important; }
-    .adv-land { display: revert !important; }
     .adv-spot b { display: block; }
     .adv-dialogue { inset: auto auto 18px 50%; transform: translateX(-50%); width: min(54rem, 100cqw - 2rem); padding: 0; }
     .adv-face { width: 112px; height: 112px; }
@@ -319,3 +320,4 @@ button, a, input, [role=button] { -webkit-tap-highlight-color: transparent; touc
     .adv-objectives { position: absolute; left: 16px; top: 16px; max-width: 20rem; }
     .adv-keys { position: absolute; left: 18px; bottom: 14px; }
 }
+.adv .hidden { display: none !important; }

@@ -10,6 +10,20 @@ import { account, resume as resumeAccount, openAccount, onAccountChange } from '
 
 const root = document.getElementById('app');
 const params = new URLSearchParams(location.search);
+
+// iPhone keyboards do not shrink the page: Safari slides it up instead, hiding the top of the game. Keep the game
+// inside the part of the screen that is really visible, so the playfield and the input both stay above the keyboard.
+if (window.visualViewport) {
+    const view = window.visualViewport;
+    const fit = () => {
+        const keyboard = innerHeight - view.height > 100;
+        root.style.height = keyboard ? `${view.height}px` : '';
+        root.style.transform = keyboard && view.offsetTop ? `translateY(${view.offsetTop}px)` : '';
+        document.documentElement.classList.toggle('keyboard-open', keyboard);
+    };
+    view.addEventListener('resize', fit);
+    view.addEventListener('scroll', fit);
+}
 window.__autotest = params.has('autotest');
 if (params.has('unlock') || window.__autotest) state.unlockAll = true;
 sfx.setMuted(!!state.muted || window.__autotest);
