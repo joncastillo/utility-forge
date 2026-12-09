@@ -21,7 +21,7 @@ const ALL = {
 };
 
 // Kinds of game whose module has shipped. A chapter whose game is not ready yet opens from its lesson alone.
-const READY = new Set(['invaders', 'stopper', 'mockup', 'flexdash', 'gridsniper']);
+const READY = new Set(['adventure', 'invaders', 'stopper', 'mockup', 'flexdash', 'gridsniper']);
 // ?view=game&id=... (used while building a game) and ?allgames see everything.
 const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 const all = params.has('allgames') || params.get('view') === 'game';

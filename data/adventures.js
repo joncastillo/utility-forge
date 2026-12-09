@@ -120,7 +120,7 @@ export const EPISODES = {
                     { say: 'Three columns', test: el => new Set(rects(el).map(r => Math.round(r.left))).size === 3 },
                     { say: 'Equal widths', test: el => {
                         const w = rects(el).map(r => r.width);
-                        return w.every(x => near(x, w[0], 1)) && w[0] < el.getBoundingClientRect().width / 2;
+                        return w.every(x => near(x, w[0], 1)) && w[0] > 8 && w[0] < el.getBoundingClientRect().width * 0.6;
                     } },
                     { say: '1rem between stalls', test: el => {
                         const all = rects(el);
@@ -163,6 +163,8 @@ export const EPISODES = {
                     { say: 'Above the cover plate (z-index 10)', answer: 'z-10', props: ['z-index'] }
                 ],
                 runes: ['absolute', 'top-0', 'right-0', 'z-10', 'relative', 'left-0', 'bottom-0', 'z-0'],
+                // Four classes for three goals, so the intended answer is spelled out (otherwise: the first goals.length runes).
+                solution: 'absolute top-0 right-0 z-10',
                 done: [['narrator', 'The keypad clicks into its corner. Green digits. Somewhere above you, machinery wakes.']]
             } },
             { id: 'sign', kind: 'look', x: 40, y: 14, label: 'The great sign', lines: [['narrator', 'Each stroke of the giant sign is a glass tube taller than a person. Cold, for now.']] },

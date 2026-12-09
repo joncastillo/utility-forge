@@ -329,3 +329,9 @@ button, a, input, [role=button] { -webkit-tap-highlight-color: transparent; touc
 /* ---------- Class Invaders: photographic sprites, cut out from black by tools/gen-art.mjs ---------- */
 .invader-sprite { user-select: none; pointer-events: none; }
 .invader-hover { animation: hover-bob 1.6s ease-in-out infinite; }
+
+/* ---- Added with Box Sorter / Layer Stack / Chain Forge ----
+   The effects canvas (#fx) has a backing store of innerWidth x devicePixelRatio but no CSS size, so on phones
+   (devicePixelRatio 2+) every burst and floating text was drawn twice as big and away from its target.
+   Pin its CSS size to the screen. */
+#fx { width: 100%; height: 100%; }
