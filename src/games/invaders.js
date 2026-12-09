@@ -295,7 +295,7 @@ export default async function invaders(shell, game, api) {
             enemy.y += (height / enemy.fall) * dt;
             enemy.el.style.top = `${enemy.y}px`;
             const progress = enemy.y / height;
-            if (!enemy.hinted && progress > (learning ? 0.4 : 0.6)) {
+            if (!enemy.hinted && progress > (pace > 1 ? (learning ? 0.12 : 0.25) : learning ? 0.4 : 0.6)) {
                 enemy.hinted = true;
                 const hint = enemy.el.querySelector('[data-hint]');
                 if (!hint.textContent) hint.textContent = masked(enemy.answer);
