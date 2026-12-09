@@ -2,6 +2,8 @@
    (3D tracks, starfields, ships). Everything else on the page is Tailwind. */
 
 html, body { height: 100%; overscroll-behavior: none; }
+/* The page itself never scrolls, so a phone keyboard cannot leave it dragged out of place. */
+html { position: fixed; inset: 0; overflow: hidden; }
 #app { transform-origin: top left; }
 body { margin: 0; overflow: hidden; background: #04040c; color: #e2e8f0; font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
 ::selection { background: rgba(94, 242, 255, 0.35); }

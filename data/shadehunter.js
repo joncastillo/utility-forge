@@ -27,18 +27,18 @@ export const PLAN = [
 
 export const MODE_TEXT = {
     strip: 'Tap the exact shade.',
-    near: 'One step apart. Tap the exact shade.',
-    hues: 'Same shade, neighbouring hues. Tap the right one.',
+    near: 'One step apart. Tap the exact one.',
+    hues: 'Same shade, different hue.',
     reverse: 'Which class paints this swatch?',
-    opacity: 'Tap the swatch with this opacity.',
+    opacity: 'Tap this exact opacity.',
     gradient: 'Tap the gradient with this stop.'
 };
 
 export const TIPS = {
-    strip: '50 is the lightest, 950 the darkest; 500 sits in the middle.',
-    near: 'Each step up the scale is a little darker and usually richer.',
-    hues: 'The number is the shade; the name is the hue. Same number, similar lightness.',
-    reverse: 'Read the hue first, then judge how light it is: 50 lightest, 950 darkest.',
-    opacity: 'A slash sets the alpha: /50 lets half of what is behind show through.',
-    gradient: 'from-* is where a gradient starts, to-* where it ends (via-* sits between).'
+    strip: '50 is the lightest, 950 the darkest.',
+    near: 'Each step up the scale is a little darker.',
+    hues: 'The name is the hue, the number is the shade.',
+    reverse: 'Read the hue first, then how light it is.',
+    opacity: 'The slash sets alpha: /50 is half see-through.',
+    gradient: 'from-* starts the gradient, to-* ends it.'
 };

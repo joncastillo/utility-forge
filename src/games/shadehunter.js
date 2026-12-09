@@ -101,14 +101,14 @@ export default async function shadehunter(shell, game, api) {
     const rounds = PLAN.map(plan => build(plan, used));
 
     shell.body.innerHTML = `
-<div data-root class="mx-auto flex h-full max-w-5xl flex-col gap-2.5 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] select-none sm:gap-4 sm:p-6">
+<div data-root class="mx-auto flex h-full max-w-5xl flex-col gap-2.5 p-3 sm:justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))] select-none sm:gap-4 sm:p-6">
   <div data-panel class="relative shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-void-900/80 px-4 pt-3 pb-3.5 text-center backdrop-blur">
-    <div class="flex items-center justify-between text-xs font-bold tracking-[0.2em] uppercase">
-      <span data-round class="text-slate-400"></span>
-      <span data-mult class="rounded-full bg-neon-violet/20 px-2.5 py-0.5 text-neon-violet">x1</span>
+    <div class="flex items-center justify-between gap-2">
+      <span data-round class="w-12 shrink-0 text-left font-mono text-xs font-bold text-slate-400"></span>
+      <p data-mode class="min-w-0 text-sm font-semibold text-slate-200 sm:text-lg"></p>
+      <span class="flex w-12 shrink-0 justify-end"><span data-mult class="rounded-full bg-neon-violet/20 px-2.5 py-0.5 text-xs font-bold text-neon-violet">x1</span></span>
     </div>
-    <p data-mode class="mt-1.5 text-sm text-slate-300"></p>
-    <div data-prompt class="mt-1 flex min-h-12 items-center justify-center"></div>
+    <div data-prompt class="mt-2 flex min-h-12 items-center justify-center"></div>
     <div class="mt-2 flex justify-center">
       <div class="h-2.5 w-full max-w-md overflow-hidden rounded-full bg-white/10">
         <div data-light class="mx-auto h-full w-full origin-center rounded-full bg-neon-violet shadow-[0_0_14px_rgba(164,139,255,0.9)]"></div>
@@ -116,8 +116,8 @@ export default async function shadehunter(shell, game, api) {
     </div>
   </div>
   <div data-field class="relative min-h-0 flex-1 sm:max-h-[26rem]"></div>
-  <div class="flex min-h-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-void-900/80 px-4 py-2 text-center backdrop-blur">
-    <p data-result class="text-sm leading-snug text-slate-400"></p>
+  <div class="flex h-[4.75rem] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-void-900/80 px-3 text-center backdrop-blur">
+    <p data-result class="text-sm leading-snug text-slate-400 transition-opacity sm:text-base"></p>
   </div>
 </div>`;
     const $ = selector => shell.body.querySelector(selector);
@@ -145,7 +145,7 @@ export default async function shadehunter(shell, game, api) {
         shell.stat('lives', Array.from({ length: LIVES }, (_, index) => `<span class="${index < lives ? 'text-neon-pink' : 'text-white/15'}">&#9829;</span>`).join(''));
         const mult = $('[data-mult]');
         mult.textContent = `x${multiplier()}`;
-        mult.className = `rounded-full px-2.5 py-0.5 ${multiplier() > 1 ? 'bg-neon-gold/20 text-neon-gold' : 'bg-neon-violet/20 text-neon-violet'}`;
+        mult.className = `rounded-full px-2.5 py-0.5 text-xs font-bold ${multiplier() > 1 ? 'bg-neon-gold/20 text-neon-gold' : 'bg-neon-violet/20 text-neon-violet'}`;
     }
 
     const labelHtml = (text, place) => `<span data-label class="pointer-events-none absolute ${place} rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-xs font-bold text-white opacity-0 transition-opacity duration-200">${esc(text)}</span>`;
@@ -157,7 +157,9 @@ export default async function shadehunter(shell, game, api) {
         const span = current.tiles.length % 2 && !strip && index === current.tiles.length - 1 ? ' max-sm:col-span-2' : '';
         if (tile.kind === 'bg') return `<button ${base}${span} ${tile.cls}">${labelHtml(tile.label, place)}</button>`;
         if (tile.kind === 'text') {
-            return `<button ${base}${span} grid place-items-center bg-void-900/85 backdrop-blur"><span data-ink class="${tile.cls} ${strip ? 'text-2xl sm:text-4xl' : 'text-5xl sm:text-6xl'} leading-none font-black">${strip ? '<span class="sm:hidden">Neon sign</span><span class="max-sm:hidden">Aa</span>' : 'Aa'}</span>${labelHtml(tile.label, place)}</button>`;
+            const size = strip ? 'text-2xl sm:text-4xl' : 'text-5xl sm:text-6xl';
+            const word = strip ? '<span class="sm:hidden">Neon</span><span class="max-sm:hidden">Aa</span>' : 'Aa';
+            return `<button ${base}${span} grid ${strip ? 'grid-cols-2 sm:grid-cols-1 sm:grid-rows-2' : 'grid-rows-2'} ${size} leading-none font-black"><span data-ink class="grid place-items-center bg-void-950 ${tile.cls}">${word}</span><span class="grid place-items-center bg-white ${tile.cls}">${word}</span>${labelHtml(tile.label, place)}</button>`;
         }
         if (tile.kind === 'opacity') return `<button ${base}${span} ${CHECKER}"><span data-ink class="absolute inset-0 ${tile.cls}"></span>${labelHtml(tile.label, place)}</button>`;
         if (tile.kind === 'gradient') return `<button ${base} bg-linear-to-r ${tile.cls}">${labelHtml(tile.label, place)}</button>`;
@@ -166,7 +168,7 @@ export default async function shadehunter(shell, game, api) {
 
     function renderRound() {
         const count = round.tiles.length;
-        $('[data-round]').textContent = `Round ${roundIndex + 1} / ${rounds.length}`;
+        $('[data-round]').textContent = `${roundIndex + 1}/${rounds.length}`;
         $('[data-mode]').textContent = MODE_TEXT[round.mode];
         $('[data-prompt]').innerHTML = round.layout === 'reverse'
             ? '<span data-code class="font-mono text-3xl font-black text-neon-violet">bg-?-?</span>'
@@ -205,6 +207,7 @@ export default async function shadehunter(shell, game, api) {
         round.total = round.time + (firstPlay ? 2 : 0);
         round.left = round.total;
         round.tick = 0;
+        if (roundIndex) $('[data-result]').innerHTML = '<span class="text-slate-500">Tap before the light fades.</span>';
         renderRound();
         drawLight();
         updateStats();
@@ -228,7 +231,7 @@ export default async function shadehunter(shell, game, api) {
         if (!element) return '';
         const ink = element.querySelector('[data-ink]');
         const style = getComputedStyle(ink || element);
-        return ink && ink.tagName === 'SPAN' && !ink.classList.contains('absolute') ? style.color : style.backgroundColor;
+        return ink && !ink.classList.contains('absolute') ? style.color : style.backgroundColor;
     }
 
     function reveal(chosen) {
@@ -259,11 +262,13 @@ export default async function shadehunter(shell, game, api) {
         if (!round || round.done || ended || shell.paused || shell.over) return;
         if (index >= round.tiles.length) return;
         round.done = true;
+        $('[data-result]').style.opacity = '1';
         const hit = index === round.correct;
         const tiles = reveal(index);
         const target = round.layout === 'reverse' ? $('[data-swatch]') : tiles[round.correct];
         const color = colorOf(target);
-        const value = round.mode === 'gradient' ? '' : ` <span class="text-slate-500">=</span> <span class="font-mono text-slate-300">${esc(color)}</span>`;
+        const shown = round.mode === 'opacity' ? `${round.prompt.slice(3).replace('/', ' at ')}% alpha` : color;
+        const value = round.mode === 'gradient' ? '' : ` <span class="text-slate-500">=</span> <span class="font-mono text-slate-300">${esc(shown)}</span>`;
         const answer = `<code class="font-bold text-neon-cyan">${esc(round.prompt)}</code>${value}`;
         if (hit) {
             streak++;
@@ -277,10 +282,11 @@ export default async function shadehunter(shell, game, api) {
             const tint = /^(oklch|rgb|color|#)/.test(color) ? color : '#a48bff';
             fx.burst(x, y, { count: 34, colors: [tint, '#ffffff', tint, '#a48bff'] });
             fx.text(x, y - 30, `+${gained}`, '#b6ff4a', 28, 0.9);
-            if (streak % 3 === 0 && multiplier() <= 4) fx.text(innerWidth / 2, fx.center($('[data-panel]')).y + 70, `STREAK x${multiplier()}`, '#ffd24a', 34, 1.1);
+            if (streak % 3 === 0 && streak <= 9) $('[data-mult]').animate([{ transform: 'scale(2.4)', filter: 'brightness(2)' }, { transform: 'scale(1)', filter: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,1.5,.4,1)' });
             shell.bump('score');
             shell.bump('streak');
-            $('[data-result]').innerHTML = `<span class="font-black text-neon-lime">EXACT</span> &nbsp;${answer}<br><span class="text-slate-400">${esc(TIPS[round.mode])}</span>`;
+            $('[data-mode]').innerHTML = '<span class="font-black tracking-widest text-neon-lime">EXACT</span>';
+            $('[data-result]').innerHTML = `${answer}<br><span class="text-slate-400">${esc(TIPS[round.mode])}</span>`;
         } else {
             streak = 0;
             lives--;
@@ -290,7 +296,8 @@ export default async function shadehunter(shell, game, api) {
             const picked = index >= 0 ? round.tiles[index].cls : null;
             const why = index < 0 ? 'The light ran out.' : round.mode === 'opacity' || round.mode === 'gradient' ? `You tapped ${round.tiles[index].label}.` : `You tapped ${picked}.`;
             review.push({ q: `${MODE_TEXT[round.mode]} (${round.mode === 'reverse' ? 'swatch' : round.prompt})`, a: round.layout === 'reverse' ? round.prompt : round.tiles[round.correct].cls, note: `${why} ${TIPS[round.mode]}` });
-            $('[data-result]').innerHTML = `<span class="font-black text-neon-pink">${index < 0 ? 'TOO SLOW' : 'MISS'}</span> &nbsp;${answer}<br><span class="text-slate-400">${esc(index < 0 ? TIPS[round.mode] : why + ' ' + TIPS[round.mode])}</span>`;
+            $('[data-mode]').innerHTML = `<span class="font-black tracking-widest text-neon-pink">${index < 0 ? 'TOO SLOW' : 'MISS'}</span>`;
+            $('[data-result]').innerHTML = `${answer}<br><span class="text-slate-400">${esc(TIPS[round.mode])}</span>`;
         }
         updateStats();
         after(hit ? 1.25 : 2.3, nextRound);

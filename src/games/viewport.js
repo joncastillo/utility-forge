@@ -85,6 +85,7 @@ export default async function viewport(shell, game, api) {
   <div data-stage class="relative min-h-0 flex-1 touch-none">
     <div data-rig class="absolute top-0 left-0 cursor-ew-resize">
       <div data-ruler class="relative h-12"></div>
+      <div data-track class="pointer-events-none absolute top-12 left-0 overflow-hidden rounded-xl border border-dashed border-white/20 bg-void-950/40"></div>
       <div data-win class="relative overflow-hidden rounded-xl bg-slate-50 shadow-[0_0_0_2px_rgba(94,242,255,0.7),0_0_30px_rgba(94,242,255,0.25)]">
         <div data-page class="@container pointer-events-none origin-top-left overflow-hidden"></div>
       </div>
@@ -97,7 +98,7 @@ export default async function viewport(shell, game, api) {
     <p class="font-mono text-lg font-bold tabular-nums sm:text-xl"><span data-px class="text-white"></span> <span class="text-slate-500">=</span> <span data-rem class="text-neon-cyan"></span></p>
     <div data-bps class="flex gap-1 font-mono text-sm font-bold"></div>
   </div>
-  <p data-tip class="px-1 text-sm leading-snug text-slate-300"></p>
+  <p data-tip class="min-h-[3.75rem] px-1 text-sm leading-snug text-slate-300 sm:min-h-10"></p>
   <div class="flex items-stretch gap-2 pb-[env(safe-area-inset-bottom)]">
     <button data-nudge="-16" aria-label="Narrower" class="grid min-h-14 w-14 shrink-0 place-items-center rounded-2xl border border-white/15 bg-void-900/80 text-2xl font-black text-slate-200 backdrop-blur active:scale-95">&#9664;</button>
     <button data-hold class="min-h-14 flex-1 rounded-2xl bg-neon-cyan text-xl font-black tracking-wide text-void-950 shadow-[0_0_30px_rgba(94,242,255,0.5)] transition active:scale-95 disabled:opacity-40">HOLD <kbd class="ml-2 rounded bg-black/20 px-2 text-sm">Space</kbd></button>
@@ -111,7 +112,7 @@ export default async function viewport(shell, game, api) {
     const page = $('[data-page]');
     const handle = $('[data-handle]');
     const ruler = $('[data-ruler]');
-    $('[data-tip]').innerHTML = 'This window is a container, not a real screen, so <code class="text-neon-cyan">md:</code> runs in here as the container query <code class="text-neon-cyan">@min-[48rem]:</code>. Same rule, measured on the box instead of the viewport.';
+    const TIP = 'This window is a container, not a real screen, so <code class="text-neon-cyan">md:</code> runs in here as the container query <code class="text-neon-cyan">@min-[48rem]:</code>. Same rule, measured on the box instead of the viewport.';
     $('[data-bps]').innerHTML = BREAKPOINTS.map(point => `<span data-bp="${point.name}" class="rounded-lg border border-white/10 px-2 py-1 text-slate-500 transition-colors">${point.name}</span>`).join('');
 
     const { holder, missing } = await precompile(orders.map(order => order.html.match(/class="[^"]*@m[^"]*"/g).join(' ').replace(/class=|"/g, '')));
@@ -137,7 +138,11 @@ export default async function viewport(shell, game, api) {
         const availHeight = stage.clientHeight - 48 - 4;
         if (availWidth <= 0 || availHeight <= 0) return;
         scale = Math.min(availWidth / MAX_WIDTH, availHeight / 620);
-        pageHeight = Math.min(1150, availHeight / scale);
+        pageHeight = Math.min(1800, availHeight / scale);
+        const track = $('[data-track]');
+        track.style.width = `${MAX_WIDTH * scale}px`;
+        track.style.height = `${pageHeight * scale}px`;
+        track.innerHTML = BREAKPOINTS.map(point => `<div class="absolute inset-y-0 border-l border-dashed border-neon-gold/40" style="left:${point.rem * 16 * scale}px"></div><p class="absolute bottom-2 pl-1.5 font-mono text-xs font-bold text-neon-gold/60" style="left:${point.rem * 16 * scale}px">${point.name}</p>`).join('');
         rig.style.width = `${MAX_WIDTH * scale + 24}px`;
         rig.style.left = `${Math.max(0, (stage.clientWidth - 24 - MAX_WIDTH * scale) / 2)}px`;
         win.style.height = `${pageHeight * scale}px`;
@@ -213,6 +218,7 @@ ${BREAKPOINTS.map((point, n) => `<div class="absolute bottom-1 h-3 w-0.5 bg-neon
         $('[data-count]').textContent = `Order ${index + 1} of ${orders.length}`;
         $('[data-order]').textContent = order.order;
         $('[data-verdict]').textContent = '';
+        $('[data-tip]').innerHTML = index === 0 ? TIP : 'The glowing class is the one winning at this width. Gold marks are the breakpoints.';
         $('[data-code]').innerHTML = `<span class="text-slate-500">class="</span>${order.parsed.map((item, n) => `<code data-token="${n}">${esc(item.token)}</code>`).join('')}<span class="text-slate-500">"</span>`;
         ruler.querySelector('[data-zone]')?.classList.add('hidden');
         $('[data-hold]').disabled = false;
@@ -261,7 +267,7 @@ ${BREAKPOINTS.map((point, n) => `<div class="absolute bottom-1 h-3 w-0.5 bg-neon
                 glide = { from: width, to: middle, t: 0, time: 0.5 };
             }, 350);
         }
-        $('[data-order]').textContent = round.why;
+        $('[data-tip]').innerHTML = `<b class="${hit ? 'text-neon-lime' : 'text-neon-pink'}">${esc(round.goal)}</b> ${esc(round.why)}`;
         round.target?.animate([{ boxShadow: '0 0 0 10px rgba(217,70,239,0.9)' }, { boxShadow: '0 0 0 10px rgba(217,70,239,0)' }], { duration: 900 });
         updateStats();
         later(startRound, hit ? 1500 : 2900);
@@ -341,6 +347,7 @@ ${BREAKPOINTS.map((point, n) => `<div class="absolute bottom-1 h-3 w-0.5 bg-neon
     }
 
     layout();
+    $('[data-tip]').innerHTML = TIP;
     if (first) $('[data-order]').textContent = 'Drag the window edge. Park it where the order is true, then HOLD.';
     await shell.countdown();
     layout();

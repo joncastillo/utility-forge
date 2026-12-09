@@ -15,14 +15,28 @@ const params = new URLSearchParams(location.search);
 // inside the part of the screen that is really visible, so the playfield and the input both stay above the keyboard.
 if (window.visualViewport) {
     const view = window.visualViewport;
+    // The tallest visible area seen at this width is the screen without a keyboard. (innerHeight cannot be trusted
+    // here: on iPhone it can shrink together with the visible area.)
+    let full = view.height;
+    let width = view.width;
     const fit = () => {
-        const keyboard = innerHeight - view.height > 100;
+        if (Math.abs(view.width - width) > 1) {
+            width = view.width;
+            full = view.height;
+        }
+        full = Math.max(full, view.height);
+        const keyboard = full - view.height > 120 && view.scale < 1.05;
+        // Undo Safari's slide, then size the game to what is left above the keyboard.
+        if (keyboard && (scrollY || view.offsetTop)) scrollTo(0, 0);
         root.style.height = keyboard ? `${view.height}px` : '';
-        root.style.transform = keyboard && view.offsetTop ? `translateY(${view.offsetTop}px)` : '';
+        root.style.transform = keyboard && view.offsetTop > 1 ? `translateY(${view.offsetTop}px)` : '';
         document.documentElement.classList.toggle('keyboard-open', keyboard);
     };
     view.addEventListener('resize', fit);
     view.addEventListener('scroll', fit);
+    // The keyboard animates in after focus; measure again once it has settled.
+    document.addEventListener('focusin', () => [50, 300, 600].forEach(ms => setTimeout(fit, ms)));
+    document.addEventListener('focusout', () => [50, 300].forEach(ms => setTimeout(fit, ms)));
 }
 window.__autotest = params.has('autotest');
 if (params.has('unlock') || window.__autotest) state.unlockAll = true;
@@ -371,6 +385,17 @@ function backToMap(index) {
 
 // ---------------------------------------------------------------- title
 
+// In a browser tab on a phone the address bar takes room. From the home screen the game opens full screen.
+function installHint() {
+    const standalone = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+    if (standalone || !matchMedia('(pointer: coarse)').matches) return '';
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const steps = ios
+        ? 'tap <b class="text-white">Share</b> <span aria-hidden="true" class="inline-block rounded border border-white/40 px-1 text-xs leading-4">&#8593;</span>, then <b class="text-white">Add to Home Screen</b>'
+        : 'open the browser menu <b class="text-white">&#8942;</b>, then <b class="text-white">Add to Home screen</b>';
+    return `<p class="mx-auto mt-6 max-w-xs rounded-2xl border border-white/15 bg-void-950/70 px-4 py-3 text-sm text-slate-200 backdrop-blur"><b class="text-neon-cyan">Play full screen:</b> ${steps}. It opens like an app, with no address bar.</p>`;
+}
+
 function title() {
     const current = rank();
     const started = Object.keys(state.lessons).length > 0;
@@ -382,6 +407,7 @@ function title() {
     <p class="mx-auto mt-5 max-w-md text-base text-slate-200 drop-shadow sm:max-w-xl sm:text-lg">${CHAPTERS.length} districts of a rain-soaked city, from your very first class to custom variants. Shoot, dash, snipe, time and build your way through.</p>
     <button data-start class="mt-8 min-h-14 rounded-2xl bg-neon-cyan px-10 py-4 text-xl font-black text-void-950 shadow-[0_0_40px_rgba(94,242,255,0.55)] transition hover:scale-105 active:scale-95">${started ? 'Continue' : 'Start'} <kbd class="ml-2 rounded bg-void-950/20 px-2 text-sm">Enter</kbd></button>
     ${started ? `<p class="mt-4 text-sm text-slate-300">${esc(current.title)} &middot; ${current.stars} &#9733;</p>` : ''}
+    ${installHint()}
   </div>
 </div>`);
     hubLayer.append(el);
