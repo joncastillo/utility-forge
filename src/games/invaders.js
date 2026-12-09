@@ -39,6 +39,8 @@ function promptHtml(q) {
 export default async function invaders(shell, game, api) {
     const pack = PACKS[game.pack];
     const learning = !api.stars(game.id);
+    // Typing on a phone keyboard is much slower than on real keys: everything falls slower and arrives further apart.
+    const pace = matchMedia('(pointer: coarse)').matches ? 1.8 : 1;
     const props = ([q, , explicit]) => (explicit || (isCss(q) ? propsInCss(q).filter(prop => PROPS.includes(prop)) : null));
 
     shell.body.innerHTML = `
@@ -133,7 +135,7 @@ export default async function invaders(shell, game, api) {
   </div>
 </div>`);
         arena.append(el);
-        boss = { el, y: -260, fall: 46, lines: lines.map(entry => ({ q: entry[0], answer: entry[1], props: props(entry), dead: false })) };
+        boss = { el, y: -260, fall: 46 * pace, lines: lines.map(entry => ({ q: entry[0], answer: entry[1], props: props(entry), dead: false })) };
         total += lines.length;
     }
 
@@ -269,10 +271,10 @@ export default async function invaders(shell, game, api) {
             const wave = WAVES[waveIndex];
             timer -= dt;
             const alive = enemies.filter(enemy => !enemy.dead).length;
-            if (spawned < wave.count && timer <= 0 && alive < wave.alive) {
-                spawn(draw(), wave.fall * (learning ? 1.15 : 1));
+            if (spawned < wave.count && timer <= 0 && alive < (pace > 1 ? Math.max(2, wave.alive - 1) : wave.alive)) {
+                spawn(draw(), wave.fall * pace * (learning ? 1.15 : 1));
                 spawned++;
-                timer = wave.every;
+                timer = wave.every * pace;
             }
             if (spawned >= wave.count && alive === 0) {
                 waveIndex++;
