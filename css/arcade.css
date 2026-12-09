@@ -331,6 +331,16 @@ button, a, input, [role=button] { -webkit-tap-highlight-color: transparent; touc
 /* ---------- Class Invaders: photographic sprites, cut out from black by tools/gen-art.mjs ---------- */
 .invader-sprite { user-select: none; pointer-events: none; }
 .invader-hover { animation: hover-bob 1.6s ease-in-out infinite; }
+/* Drone and boss: 8-frame hover loops rendered in Blender, packed side by side (tools/blender/sprites.py).
+   steps(8, jump-none) lands on background positions 0, 1/7 ... 7/7, one per frame. */
+.invader-sheet {
+    background-repeat: no-repeat;
+    background-size: 800% 100%;
+    animation: invader-frames 0.72s steps(8, jump-none) infinite, hover-bob 1.6s ease-in-out infinite;
+}
+.invader-drone { background-image: url('/art/sprite-drone-sheet.webp'); }
+.invader-boss { background-image: url('/art/sprite-boss-sheet.webp'); animation-duration: 0.88s, 2.4s; }
+@keyframes invader-frames { from { background-position: 0 0; } to { background-position: 100% 0; } }
 
 /* ---- Added with Box Sorter / Layer Stack / Chain Forge ----
    The effects canvas (#fx) has a backing store of innerWidth x devicePixelRatio but no CSS size, so on phones

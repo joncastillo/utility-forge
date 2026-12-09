@@ -15,7 +15,7 @@ if (!key) throw new Error('APIKEY_FISH_AUDIO is not set');
 
 // Voices from the public Fish Audio library, chosen as original voices (not imitations of real people).
 export const VOICES = {
-    narrator: '933563129e564b19a115bedd57b7406a', // "Sarah": an engaged, warm speaker, for lessons
+    narrator: '46e236a33f0e49ec977b6d5f3c639a41', // "Friendly Australian": a clear, casual Australian woman, for lessons and articles (the owner's pick)
     guide: 'bf322df2096a46f18c579d0baa36f41d', // "Adrian": a steady narrator, for the adventure
     tilly: '001262690f2a4eea84aa764cc536df24', // "Amy": a conversational grandmother
     kaito: '711cf3ed00ab441a8f54a45058047b7a', // "Verity": an energetic, friendly young man
@@ -58,7 +58,14 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const indexFile = path.join(outDir, 'index.json');
 fs.mkdirSync(outDir, { recursive: true });
 const index = fs.existsSync(indexFile) ? JSON.parse(fs.readFileSync(indexFile, 'utf8')) : {};
-const saveIndex = () => fs.writeFileSync(indexFile, JSON.stringify(Object.fromEntries(Object.entries(index).sort()), null, 1));
+// Two runs can be going at once (lessons, articles): merge with what is on disk instead of overwriting it.
+const removed = new Set();
+const saveIndex = () => {
+    const disk = fs.existsSync(indexFile) ? JSON.parse(fs.readFileSync(indexFile, 'utf8')) : {};
+    for (const id of removed) delete disk[id];
+    Object.assign(disk, index);
+    fs.writeFileSync(indexFile, JSON.stringify(Object.fromEntries(Object.entries(disk).sort()), null, 1));
+};
 
 async function speak(line) {
     const hash = crypto.createHash('sha1').update(`${line.voice}|${line.text}`).digest('hex').slice(0, 8);
@@ -107,6 +114,7 @@ if (!only) {
         if (wanted.get(id) === file) continue;
         fs.rmSync(path.join(outDir, file), { force: true });
         delete index[id];
+        removed.add(id);
         dropped++;
     }
     if (dropped) {

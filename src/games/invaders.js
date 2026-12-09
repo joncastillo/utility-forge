@@ -50,7 +50,7 @@ export default async function invaders(shell, game, api) {
   <div class="absolute inset-x-0 bottom-36 h-px bg-linear-to-r from-transparent via-neon-pink to-transparent opacity-70 shadow-[0_0_12px_2px_rgba(255,79,216,0.5)]"></div>
   <p class="absolute bottom-37 left-4 text-xs font-bold tracking-[0.3em] text-neon-pink/80 uppercase">Shield line</p>
   <div data-cannon class="absolute bottom-20 left-1/2 -translate-x-1/2">
-    <img src="/art/sprite-turret.webp" alt="" draggable="false" class="invader-sprite h-28 w-28 drop-shadow-[0_0_18px_rgba(94,242,255,0.7)]">
+    <img src="/art/sprite-turret.webp" alt="" draggable="false" class="invader-sprite h-32 w-32 max-w-none drop-shadow-[0_0_18px_rgba(94,242,255,0.6)]">
   </div>
   <div data-wave class="pointer-events-none absolute inset-x-0 top-1/3 text-center"></div>
   <div class="absolute inset-x-0 bottom-0 flex items-center gap-4 border-t border-white/10 bg-void-900/90 px-5 py-4 backdrop-blur">
@@ -70,6 +70,8 @@ export default async function invaders(shell, game, api) {
     // The sky over the district: a storm plate with live rain.
     const sky = createRain(shell.body.querySelector('[data-sky]'), { url: `/art/game-invaders${innerWidth / innerHeight < 0.9 ? '-tall' : ''}.webp`, drops: 0.2, rain: 1.2 });
     shell.onCleanup = () => sky.destroy();
+    // The enemies are 8-frame Blender sprite sheets shown as CSS backgrounds; fetch them before the first spawn.
+    for (const name of ['drone', 'boss']) new Image().src = `/art/sprite-${name}-sheet.webp`;
     const lastShot = shell.body.querySelector('[data-last]');
     const banner = shell.body.querySelector('[data-wave]');
 
@@ -104,7 +106,7 @@ export default async function invaders(shell, game, api) {
         const [q, answer] = entry;
         const el = h(`
 <div class="enemy absolute -translate-x-1/2" style="width:min(16rem,68vw)">
-  <img src="/art/sprite-drone.webp" alt="" draggable="false" class="invader-sprite invader-hover mx-auto -mb-2 h-20 w-28 object-contain">
+  <div class="invader-sprite invader-sheet invader-drone mx-auto -mb-3 h-[5.65rem] w-32"></div>
   <div class="rounded-xl border border-neon-pink/50 bg-void-900/90 px-3 py-2 font-mono text-sm leading-snug shadow-[0_0_20px_rgba(255,79,216,0.25)]">${promptHtml(q)}</div>
   <p data-hint class="mt-1 text-center font-mono text-xs text-neon-gold opacity-0 transition-opacity"></p>
 </div>`);
@@ -127,7 +129,7 @@ export default async function invaders(shell, game, api) {
         }
         const el = h(`
 <div class="absolute left-1/2 w-[min(30rem,94vw)] -translate-x-1/2">
-  <img src="/art/sprite-boss.webp" alt="" draggable="false" class="invader-sprite invader-hover mx-auto -mb-3 h-32 w-56 object-contain">
+  <div class="invader-sprite invader-sheet invader-boss mx-auto -mb-4 h-[8.25rem] w-64"></div>
   <div class="rounded-2xl border-2 border-neon-violet bg-void-900/95 p-4 font-mono text-sm shadow-[0_0_40px_rgba(164,139,255,0.45)]">
     <p class="mb-2 text-xs font-bold tracking-widest text-neon-violet uppercase">Boss &middot; .mothership {</p>
     ${lines.map((line, index) => `<p data-line="${index}" class="rounded px-2 py-0.5 transition">${promptHtml(line[0])}</p>`).join('')}
