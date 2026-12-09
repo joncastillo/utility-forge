@@ -149,7 +149,7 @@ export default async function viewport(shell, game, api) {
         page.style.height = `${pageHeight}px`;
         page.style.transform = `scale(${scale})`;
         handle.style.top = `${48 + pageHeight * scale / 2 - 40}px`;
-        const compact = MAX_WIDTH * scale < 520;
+        const compact = MAX_WIDTH * scale < 700;
         ruler.innerHTML = `
 <div class="absolute inset-x-0 bottom-1 h-px bg-white/25" style="width:${MAX_WIDTH * scale}px"></div>
 <div data-zone class="absolute bottom-0 hidden h-2.5 rounded-full bg-neon-lime shadow-[0_0_12px_rgba(182,255,74,0.9)]"></div>
@@ -267,7 +267,7 @@ ${BREAKPOINTS.map((point, n) => `<div class="absolute bottom-1 h-3 w-0.5 bg-neon
                 glide = { from: width, to: middle, t: 0, time: 0.5 };
             }, 350);
         }
-        $('[data-tip]').innerHTML = `<b class="${hit ? 'text-neon-lime' : 'text-neon-pink'}">${esc(round.goal)}</b> ${esc(round.why)}`;
+        $('[data-tip]').innerHTML = `<b class="${hit ? 'text-neon-lime' : 'text-neon-pink'}">${hit ? '&#10003;' : '&#10007;'}</b> ${esc(round.why)}`;
         round.target?.animate([{ boxShadow: '0 0 0 10px rgba(217,70,239,0.9)' }, { boxShadow: '0 0 0 10px rgba(217,70,239,0)' }], { duration: 900 });
         updateStats();
         later(startRound, hit ? 1500 : 2900);
