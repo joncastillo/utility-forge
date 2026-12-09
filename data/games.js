@@ -3,10 +3,10 @@
 // title, and whatever settings that game reads.
 const ALL = {
     basics: [{ id: 'inv-basics', type: 'invaders', title: 'Class Invaders', pack: 'basics' }],
-    color: [{ id: 'shade-hunter', type: 'shadehunter', title: 'Shade Hunter' }],
+    color: [{ id: 'shade-hunter', type: 'shadehunter', title: 'Shade Hunter' }, { id: 'gate-glider', type: 'glide', title: 'Gate Glider' }],
     spacing: [{ id: 'stop-spacing', type: 'stopper', title: 'Scale Stopper', kinds: ['width', 'padding', 'gap', 'margin'], stars: [1400, 2100, 2800] }, { id: 'class-barber', type: 'pluck', title: 'Class Barber' }],
     sizing: [{ id: 'tape-measure', type: 'tapemeasure', title: 'Tape Measure' }],
-    type: [{ id: 'neon-match', type: 'match', title: 'Neon Match' }],
+    type: [{ id: 'neon-match', type: 'match', title: 'Neon Match' }, { id: 'neon-sling', type: 'sling', title: 'Neon Sling' }],
     boxes: [{ id: 'mock-cards', type: 'mockup', title: 'Mockup Rush', levels: ['card-profile', 'card-alert', 'card-ticket'] }],
     layout: [{ id: 'box-sorter', type: 'sorter', title: 'Box Sorter' }, { id: 'bug-surgery', type: 'surgery', title: 'Bug Surgery' }],
     flex: [{ id: 'dash-full', type: 'flexdash', title: 'Flex Dash', groups: { justify: [0, 1, 2, 3], items: [0, 1, 2], direction: [0, 1, 2, 3] }, stars: [6, 12, 20], startTime: 8 }],
@@ -21,7 +21,7 @@ const ALL = {
 };
 
 // Kinds of game whose module has shipped. A chapter whose game is not ready yet opens from its lesson alone.
-const READY = new Set(['adventure', 'surgery', 'pluck', 'viewport', 'detective', 'contrast', 'swipe', 'sorter', 'layerstack', 'chain', 'shadehunter', 'tapemeasure', 'match', 'invaders', 'stopper', 'mockup', 'flexdash', 'gridsniper']);
+const READY = new Set(['adventure', 'sling', 'glide', 'surgery', 'pluck', 'viewport', 'detective', 'contrast', 'swipe', 'sorter', 'layerstack', 'chain', 'shadehunter', 'tapemeasure', 'match', 'invaders', 'stopper', 'mockup', 'flexdash', 'gridsniper']);
 // ?view=game&id=... (used while building a game) and ?allgames see everything.
 const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 const all = params.has('allgames') || params.get('view') === 'game';
