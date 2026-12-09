@@ -32,7 +32,7 @@ export default async function swipe(shell, game, api) {
     const deck = shuffle([...shuffle(CLAIMS.filter(item => !item.truth)).slice(0, falses), ...shuffle(CLAIMS.filter(item => item.truth)).slice(0, CARDS_PER_RUN - falses)]);
 
     shell.body.innerHTML = `
-<div class="mx-auto flex h-full max-w-xl flex-col gap-2 overflow-hidden p-3 select-none sm:gap-3 sm:p-5">
+<div class="h-full overflow-hidden"><div class="mx-auto flex h-full max-w-xl flex-col gap-2 p-3 select-none sm:gap-3 sm:p-5">
   <div class="shrink-0 rounded-2xl border border-white/10 bg-void-900/80 px-4 py-2.5 backdrop-blur">
     <div class="flex items-center justify-between gap-3">
       <p data-count class="text-xs font-bold tracking-[0.2em] text-neon-lime uppercase"></p>
@@ -43,15 +43,16 @@ export default async function swipe(shell, game, api) {
   <div data-table class="relative z-10 min-h-0 flex-1 touch-none">
     <div data-deck class="absolute inset-x-0 top-1/2 mx-auto h-[min(100%,21rem)] w-[min(100%,22rem)] -translate-y-1/2"></div>
   </div>
-  <div data-panel class="min-h-[5.75rem] shrink-0 rounded-2xl border border-white/10 bg-void-900/80 px-4 py-3 backdrop-blur">
+  <div data-panel class="min-h-[6.5rem] shrink-0 rounded-2xl border border-white/10 bg-void-900/80 px-4 py-3 backdrop-blur">
     <p data-verdict class="text-sm font-black tracking-wide text-slate-300 uppercase"></p>
-    <p data-why class="mt-1 text-sm leading-snug text-slate-200"></p>
+    <p data-about class="truncate text-xs text-slate-400"></p>
+    <p data-why class="mt-0.5 text-sm leading-snug text-slate-200"></p>
   </div>
   <div class="flex shrink-0 gap-2 pb-[env(safe-area-inset-bottom)]">
     <button data-answer="false" class="flex min-h-16 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-neon-pink/70 bg-neon-pink/15 text-xl font-black text-neon-pink shadow-[0_0_24px_rgba(255,79,216,0.25)] backdrop-blur active:scale-95"><kbd class="rounded bg-black/30 px-2 text-sm">&larr;</kbd>&#10007; FALSE</button>
     <button data-answer="true" class="flex min-h-16 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-neon-lime/70 bg-neon-lime/15 text-xl font-black text-neon-lime shadow-[0_0_24px_rgba(182,255,74,0.25)] backdrop-blur active:scale-95">&#10003; TRUE<kbd class="rounded bg-black/30 px-2 text-sm">&rarr;</kbd></button>
   </div>
-</div>`;
+</div></div>`;
     const $ = selector => shell.body.querySelector(selector);
     const table = $('[data-table]');
     const deckEl = $('[data-deck]');
@@ -106,6 +107,7 @@ export default async function swipe(shell, game, api) {
             if (depth === 0) {
                 card.el.style.transform = `translate(${card.x}px, ${card.y}px) rotate(${card.rot}deg)`;
                 card.el.style.opacity = 1;
+                card.el.style.filter = '';
                 const side = card.x > 0 ? LIME : PINK;
                 card.yes.style.opacity = card.x > 0 ? pull : 0;
                 card.no.style.opacity = card.x < 0 ? pull : 0;
@@ -116,7 +118,7 @@ export default async function swipe(shell, game, api) {
                 // The cards underneath rise as the top one leaves.
                 const at = depth - pull;
                 card.el.style.transform = `translateY(${at * 14}px) scale(${1 - at * 0.05})`;
-                card.el.style.opacity = at > 1.5 ? 0.5 : 1;
+                card.el.style.filter = `brightness(${1 - at * 0.28})`;
             }
         });
         buttons.true.style.transform = top && top.x > 0 ? `scale(${1 + pull * 0.06})` : '';
@@ -166,11 +168,10 @@ export default async function swipe(shell, game, api) {
             const gained = Math.round((100 + 60 * Math.max(0, bonus) / BONUS_TIME) * multiplier);
             score += gained;
             sfx.hit(streak);
-            const { x, y } = fx.center(buttons[answer]);
             fx.burst(center.x + direction * 90, center.y, { count: 30, colors: [answer ? LIME : PINK, '#ffffff', '#ffd24a'] });
-            fx.text(x, y - 44, `+${gained}`, LIME, 28);
+            fx.text(center.x, center.y - deckEl.clientHeight / 2 - 14, `+${gained}`, LIME, 30);
             if (multiplierOf(streak) > multiplierOf(streak - 1)) {
-                fx.text(center.x, center.y - 120, `STREAK ×${multiplierOf(streak)}`, '#ffd24a', 34, 1.2);
+                fx.text(center.x, center.y, `STREAK ×${multiplierOf(streak)}`, '#ffd24a', 36, 1.2);
                 sfx.perfect();
             }
             shell.bump('score');
@@ -187,6 +188,7 @@ export default async function swipe(shell, game, api) {
         }
         panel.style.borderColor = hit ? 'rgba(182,255,74,0.55)' : 'rgba(255,79,216,0.7)';
         $('[data-verdict]').innerHTML = `<span class="${hit ? 'text-neon-lime' : 'text-neon-pink'}">${hit ? '&#10003; Correct' : '&#10007; Wrong'} &middot; it is ${item.truth ? 'true' : 'false'}</span>`;
+        $('[data-about]').textContent = `“${item.claim.replace(/`/g, '')}”`;
         $('[data-why]').innerHTML = rich(item.why, 'text-neon-cyan');
         panel.animate([{ transform: 'translateY(6px)', opacity: 0.5 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
 
