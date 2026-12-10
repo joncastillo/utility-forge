@@ -1,11 +1,11 @@
 // The corner cameos: three toys that lean into the screen while you play. Who they are and what they say.
 // Every line is also recorded (tools/gen-voice.mjs, ids cameo-<event>-<n>); a line with no recording still shows.
 export const CAST = {
-    cat: { name: 'Maneki', art: '/art/cameo-cat.webp', voice: 'kaito', color: '#ffd24a' },
-    daruma: { name: 'Daruma-san', art: '/art/cameo-daruma.webp', voice: 'mori', color: '#ff4fd8' },
-    duck: { name: 'Boss Duck', art: '/art/cameo-duck.webp', voice: 'guide', color: '#5ef2ff' },
+    cat: { name: 'Maneki', art: '/art/cameo-cat.webp', voice: 'maneki', color: '#ffd24a' },
+    daruma: { name: 'Daruma-san', art: '/art/cameo-daruma.webp', voice: 'daruma', color: '#ff4fd8' },
+    duck: { name: 'Boss Duck', art: '/art/cameo-duck.webp', voice: 'duck', color: '#5ef2ff' },
     // A daruma gets its second eye painted when the wish comes true.
-    daruma2: { name: 'Daruma-san', art: '/art/cameo-daruma2.webp', voice: 'mori', color: '#ff4fd8' }
+    daruma2: { name: 'Daruma-san', art: '/art/cameo-daruma2.webp', voice: 'daruma', color: '#ff4fd8' }
 };
 
 // event: [who, line]. Streak events fire when a streak or combo reaches that number.

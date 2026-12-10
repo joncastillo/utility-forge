@@ -20,7 +20,11 @@ export const VOICES = {
     guide: 'bf322df2096a46f18c579d0baa36f41d', // "Adrian": a steady narrator, for the adventure
     tilly: '001262690f2a4eea84aa764cc536df24', // "Amy": a conversational grandmother
     kaito: '711cf3ed00ab441a8f54a45058047b7a', // "Verity": an energetic, friendly young man
-    mori: '8867e81f31bc48d591749b1af0ac6fe0' // "Slax": a deep, measured older man
+    mori: '8867e81f31bc48d591749b1af0ac6fe0', // "Slax": a deep, measured older man
+    // The corner toys have voices of their own, picked by their generic library descriptions.
+    maneki: 'bd1ac757abce40e69525c54415418135', // "cute anime girl voice": lively, cheerful, conversational
+    daruma: 'b0f79e4bac084142a2ca8266bd959ae5', // "Grandpa": an old man with a wide, expressive range
+    duck: '5689264fa7d84442810d9daf3d3f84e6' // "Mafia": middle-aged, raspy, New York accent
 };
 
 const argv = process.argv.slice(2);
