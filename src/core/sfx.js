@@ -2,6 +2,7 @@
 let context = null;
 let master = null;
 let muted = false;
+let listener = null;   // told the name of some sounds as they play, muted or not (the corner cameos listen)
 
 function ready() {
     if (muted) return false;
@@ -55,6 +56,8 @@ const notes = [523.3, 587.3, 659.3, 784, 880, 1046.5, 1174.7, 1318.5];
 export const sfx = {
     get muted() { return muted; },
     setMuted(value) { muted = value; },
+    listen(fn) { listener = fn; },
+    cameo: () => { tone(420, 0.16, 'triangle', 0.08, 0, 1250); tone(1250, 0.1, 'triangle', 0.06, 0.15); },
     click: () => tone(880, 0.04, 'sine', 0.05),
     hover: () => tone(1320, 0.025, 'sine', 0.025),
     key: () => tone(1100 + Math.random() * 200, 0.018, 'sine', 0.018),
@@ -62,7 +65,7 @@ export const sfx = {
     boom: () => { noise(0.45, 0.16, 500, 0, 'lowpass'); tone(110, 0.3, 'sine', 0.12, 0, 40); },
     hit: combo => tone(notes[Math.min(combo, notes.length - 1)], 0.14, 'triangle', 0.09),
     miss: () => tone(220, 0.18, 'sine', 0.07, 0, 140),
-    hurt: () => { noise(0.3, 0.12, 300, 0, 'lowpass'); tone(160, 0.3, 'square', 0.04, 0, 70); },
+    hurt: () => { listener?.('hurt'); noise(0.3, 0.12, 300, 0, 'lowpass'); tone(160, 0.3, 'square', 0.04, 0, 70); },
     whoosh: () => noise(0.35, 0.09, 1800),
     lock: () => { tone(660, 0.08, 'triangle', 0.08); tone(990, 0.14, 'triangle', 0.08, 0.06); },
     perfect: () => [784, 1046.5, 1568].forEach((f, i) => tone(f, 0.18, 'triangle', 0.08, i * 0.05)),

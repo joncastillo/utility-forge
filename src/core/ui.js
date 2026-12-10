@@ -1,6 +1,10 @@
 // Small DOM helpers and the frame every game runs in: score bar, pause, countdown, results.
 import { sfx } from './sfx.js';
 import { fx } from './fx.js';
+import { cameo } from './cameo.js';
+import { BANTER } from '../../data/cameos.js';
+
+const any = list => list[Math.floor(Math.random() * list.length)];
 
 export const esc = text => String(text ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
@@ -75,6 +79,7 @@ export function createShell(root, { title, subtitle = '', accent = 'neon-cyan', 
   <div data-body class="relative min-h-0 flex-1"></div>
 </section>`);
     root.append(el);
+    cameo.reset();
     const body = el.querySelector('[data-body]');
     const shell = {
         el, body, paused: false, over: false,
@@ -82,6 +87,7 @@ export function createShell(root, { title, subtitle = '', accent = 'neon-cyan', 
         stat(id, value) {
             const node = el.querySelector(`[data-stat="${id}"]`);
             if (node) node.innerHTML = value;
+            if (id === 'streak' || id === 'combo') cameo.streak(value);
         },
         bump(id) {
             el.querySelector(`[data-stat="${id}"]`)?.animate([{ transform: 'scale(1.35)', color: '#ffd24a' }, { transform: 'scale(1)' }], { duration: 300 });
@@ -93,7 +99,8 @@ export function createShell(root, { title, subtitle = '', accent = 'neon-cyan', 
             const overlay = h(`
 <div data-overlay="pause" class="absolute inset-0 z-30 grid place-items-center bg-void-950/75 backdrop-blur-sm">
   <div class="animate-pop w-[min(20rem,calc(100vw-2rem))] rounded-3xl border border-white/10 bg-void-900 p-6 text-center shadow-2xl">
-    <h3 class="mb-5 text-2xl font-bold">Paused</h3>
+    <h3 class="text-2xl font-bold">Paused</h3>
+    <p class="mt-1 mb-5 text-sm text-slate-400">${esc(any(BANTER.paused))}</p>
     <div class="flex flex-col gap-2">
       <button data-act="resume" class="rounded-xl bg-neon-cyan px-4 py-2.5 font-bold text-void-950 hover:brightness-110">Resume</button>
       <button data-act="retry" class="rounded-xl border border-white/15 px-4 py-2.5 font-semibold hover:bg-white/10">Restart</button>
@@ -118,7 +125,7 @@ export function createShell(root, { title, subtitle = '', accent = 'neon-cyan', 
                 sfx.count();
                 await new Promise(resolve => setTimeout(resolve, 650));
             }
-            overlay.innerHTML = '<p class="animate-pop text-8xl font-black text-neon-lime drop-shadow-[0_0_30px_rgba(182,255,74,0.8)]">GO!</p>';
+            overlay.innerHTML = `<p class="animate-pop px-4 text-center text-7xl font-black text-neon-lime drop-shadow-[0_0_30px_rgba(182,255,74,0.8)] sm:text-8xl">${any(BANTER.go)}</p>`;
             sfx.go();
             setTimeout(() => overlay.remove(), 450);
         },
@@ -129,7 +136,7 @@ export function createShell(root, { title, subtitle = '', accent = 'neon-cyan', 
             const overlay = h(`
 <div class="absolute inset-0 z-40 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-void-950/80 p-4 backdrop-blur-sm sm:p-6">
   <div class="animate-pop w-full max-w-xl rounded-3xl border border-white/10 bg-void-900 p-5 shadow-2xl sm:p-7">
-    <p class="text-center text-xs font-bold tracking-[0.3em] uppercase ${won ? 'text-neon-lime' : 'text-neon-pink'}">${won ? 'Stage cleared' : 'Stage failed'}</p>
+    <p class="text-center text-xs font-bold tracking-[0.3em] uppercase ${won ? 'text-neon-lime' : 'text-neon-pink'}">${esc(any(won ? BANTER.won : BANTER.failed))}</p>
     <h3 class="mt-1 text-center text-3xl font-black">${esc(title)}</h3>
     <div data-stars class="my-4 flex justify-center gap-3">${starsHtml(0, 3, 'text-5xl')}</div>
     <p class="text-center font-mono text-5xl font-black tabular-nums">${score.toLocaleString()}</p>
@@ -144,6 +151,7 @@ export function createShell(root, { title, subtitle = '', accent = 'neon-cyan', 
   </div>
 </div>`);
             el.append(overlay);
+            cameo.show(won ? (stars === 3 ? 'flawless' : 'win') : 'fail', { where: 'corner', force: true, delay: 700 + stars * 380 });
             const starBox = overlay.querySelector('[data-stars]');
             for (let index = 0; index < stars; index++) {
                 setTimeout(() => {
@@ -171,6 +179,7 @@ export function createShell(root, { title, subtitle = '', accent = 'neon-cyan', 
         },
         destroy() {
             document.removeEventListener('keydown', onKey, true);
+            cameo.clear();
             el.remove();
         }
     };

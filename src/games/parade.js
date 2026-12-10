@@ -29,6 +29,7 @@ export default async function parade(shell, game, api) {
   </div>
   <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-black/50 ring-1 ring-white/15">
     <span class="absolute top-2 left-2 z-10 rounded-md bg-black/70 px-2 py-0.5 text-xs font-bold tracking-wide text-white/90">THE STREET</span>
+    <img src="/art/cameo-daruma.webp" alt="Daruma-san, parade marshal" draggable="false" class="absolute top-1 right-2 z-10 size-14 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]" style="animation:marshal 1.1s ease-in-out infinite alternate;transform-origin:50% 90%"><style>@keyframes marshal{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}</style>
     <div data-stage class="grid min-h-0 flex-1 place-items-center p-3 pt-9"></div>
     <p data-info class="flex min-h-16 items-center border-t border-white/10 bg-void-900/70 px-4 py-2 text-sm leading-snug text-slate-200"></p>
   </div>

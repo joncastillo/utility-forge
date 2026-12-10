@@ -26,7 +26,7 @@ export default async function bows(shell, game, api) {
     <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10"><div data-light class="h-full w-full origin-left rounded-full bg-neon-pink shadow-[0_0_14px_rgba(255,79,216,0.9)]"></div></div>
   </div>
   <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-black/55 ring-1 ring-white/15">
-    <span class="absolute top-2 left-2 z-10 rounded-md bg-black/70 px-2 py-0.5 text-xs font-bold tracking-wide text-white/90">THE BACK ROOM · tap who turns red</span>
+    <span class="absolute top-2 left-2 z-10 rounded-md bg-black/70 px-2 py-0.5 text-xs font-bold tracking-wide text-white/90">BOSS DUCK&rsquo;S BACK ROOM · tap who turns red</span>
     <div data-stage class="grid min-h-0 flex-1 place-items-center p-3 pt-10"></div>
     <p data-info class="flex min-h-20 items-center border-t border-white/10 bg-void-900/70 px-4 py-2 text-sm leading-snug text-slate-200"></p>
   </div>

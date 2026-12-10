@@ -26,7 +26,8 @@ export default async function bento(shell, game, api) {
     <div class="flex items-center justify-between gap-2 text-xs font-bold"><span data-round class="font-mono text-slate-400"></span><code data-box class="font-mono text-neon-violet"></code></div>
     <div class="mt-2 flex items-center gap-3">
       <span data-emoji class="grid size-12 shrink-0 place-items-center rounded-xl bg-white/10 text-3xl"></span>
-      <div class="min-w-0"><p data-name class="text-xs font-semibold tracking-wide text-slate-400 uppercase"></p><code data-cls class="block font-mono text-lg leading-tight font-black text-white sm:text-2xl"></code></div>
+      <div class="min-w-0 flex-1"><p data-name class="text-xs font-semibold tracking-wide text-slate-400 uppercase"></p><code data-cls class="block font-mono text-lg leading-tight font-black text-white sm:text-2xl"></code></div>
+      <img data-chef src="/art/cameo-cat.webp" alt="Chef Maneki" draggable="false" class="-my-3 size-16 shrink-0 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]">
     </div>
     <div class="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div data-light class="h-full w-full origin-left rounded-full bg-neon-violet shadow-[0_0_14px_rgba(164,139,255,0.9)]"></div></div>
   </div>
@@ -125,7 +126,8 @@ export default async function bento(shell, game, api) {
         $('[data-round]').textContent = `${box.name} · dish ${dishIndex + 1}/${box.dishes.length}`;
         $('[data-box]').textContent = `${COLS[box.cols]} ${ROWS[box.rows]}`;
         $('[data-emoji]').innerHTML = dish[0];
-        $('[data-name]').textContent = `Next: ${dish[1]}`;
+        $('[data-name]').textContent = `Chef Maneki calls: ${dish[1]}`;
+        $('[data-chef]').animate([{ transform: 'rotate(-14deg) scale(1.15)' }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
         $('[data-cls]').innerHTML = dish[2] ? esc(dish[2]) : '<span class="text-slate-400">no class</span>';
         info(stepIndex === 0 ? 'Drag across the tray to draw the cells this dish will cover, then serve.' : 'Where does it land? The dishes already in the box count.');
         draw();
@@ -159,6 +161,7 @@ export default async function bento(shell, game, api) {
             lives--;
             sfx.hurt();
             fx.shake(tray, 9);
+            $('[data-chef]').animate([{ transform: 'none' }, { transform: 'rotate(180deg)', offset: 0.3 }, { transform: 'rotate(180deg)', offset: 0.8 }, { transform: 'none' }], { duration: 1600 });
             shell.bump('lives');
             review.push({ q: `${box.name} (${COLS[box.cols]}): where does ${dish[1]} land with ${dish[2] || 'no class'}?`, a: words(round.truth), note: `You drew ${words(drawn)}. ${dish[3]}` });
             info(`<b class="text-neon-pink">${late ? 'Too slow.' : 'Not there.'}</b> It took ${esc(words(round.truth))}. ${esc(dish[3])}`);

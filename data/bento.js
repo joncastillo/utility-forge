@@ -43,6 +43,6 @@ export const BENTOS = [
 ];
 
 export const QUIPS = {
-    right: ['The chef grunts. That is praise.', 'Clean plating.', 'Itadakimasu.'],
-    wrong: ['The chef stares at the tray. Then at you.', 'The customer ordered a bento, not a puzzle.', 'Soy sauce is leaking into the wrong compartment.']
+    right: ['Chef Maneki waves. He was already waving.', 'Clean plating. Nyan.', 'Itadakimasu.', 'The chef purrs. That is a Michelin star.'],
+    wrong: ['Chef Maneki knocks the tray off the counter. Slowly. Looking at you.', 'The customer ordered a bento, not a puzzle.', 'Soy sauce is leaking into the wrong compartment.', 'The chef is upside down with rage.']
 };

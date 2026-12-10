@@ -598,7 +598,7 @@ export function openLibrary(root, { article } = {}) {
   <div class="mx-auto flex max-w-6xl items-center gap-3 pr-[max(1rem,env(safe-area-inset-right))] pb-2 pl-[max(1rem,env(safe-area-inset-left))] sm:px-6">
     <div class="grid size-11 shrink-0 place-items-center rounded-xl bg-linear-to-br from-neon-cyan to-neon-violet text-xl text-void-950" aria-hidden="true">&#128214;</div>
     <div class="min-w-0 flex-1">
-      <p class="text-xs font-bold tracking-[0.25em] text-slate-400 uppercase">Utility Forge</p>
+      <p class="text-xs font-bold tracking-[0.25em] text-slate-400 uppercase">Daruma-san&rsquo;s Tailwind Dojo</p>
       <h1 class="truncate font-display text-lg leading-tight font-black sm:text-xl">The Library</h1>
     </div>
     <button type="button" data-act="close" aria-label="Close the library" class="${ICON_BTN} sm:flex sm:w-auto sm:gap-2 sm:px-3 sm:text-sm"><span class="text-2xl leading-none sm:hidden" aria-hidden="true">&times;</span><span class="hidden sm:inline">Close</span><kbd class="hidden rounded bg-white/10 px-1.5 text-xs sm:inline">Esc</kbd></button>

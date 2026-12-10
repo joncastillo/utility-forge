@@ -4,6 +4,7 @@ import { state, save, reset, record, rank, chapterOpen, chapterCleared } from '.
 import { h, esc, ticker, starsHtml, toast, createShell } from './core/ui.js';
 import { sfx } from './core/sfx.js';
 import { fx } from './core/fx.js';
+import { cameo } from './core/cameo.js';
 import { runLesson } from './lesson.js';
 import { GAME_TYPES } from './games/registry.js';
 import { account, resume as resumeAccount, openAccount, onAccountChange } from './core/account.js';
@@ -40,6 +41,45 @@ if (window.visualViewport) {
 }
 window.__autotest = params.has('autotest');
 if (params.has('unlock') || window.__autotest) state.unlockAll = true;
+
+// The secret code: hold U, N, L, O, C and K down together. On a phone, tap Daruma-san (title screen) or the
+// D badge (map) eight times. Every chapter and every game opens, lessons unread or not. The same code closes
+// them again, and so does reloading the page: nothing about it is saved.
+let secretTaps = 0;
+let secretTimer = 0;
+function toggleSecret() {
+    state.unlockAll = !state.unlockAll;
+    sfx.perfect();
+    fx.confetti(state.unlockAll ? 120 : 0);
+    cameo.show(state.unlockAll ? 'secret' : 'secretOff', { where: 'corner', force: true });
+    toast(state.unlockAll ? '<b>Secret code:</b> every chapter and game is open.' : '<b>Secret code off:</b> doors are locked again.', 'gold');
+    if (hud) {
+        hub.refresh();
+        renderHud();
+    }
+}
+function secretTap() {
+    clearTimeout(secretTimer);
+    secretTimer = setTimeout(() => (secretTaps = 0), 1500);
+    if (++secretTaps < 8) return sfx.click();
+    secretTaps = 0;
+    toggleSecret();
+}
+const CHORD = ['u', 'n', 'l', 'o', 'c', 'k'];
+const held = new Set();
+let chordAt = -1e9;
+document.addEventListener('keydown', event => {
+    const key = event.key.toLowerCase();
+    if (!CHORD.includes(key) || ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+    held.add(key);
+    if (held.size === CHORD.length) {
+        held.clear();
+        chordAt = performance.now();
+        toggleSecret();
+    }
+}, true);
+document.addEventListener('keyup', event => held.delete(event.key.toLowerCase()), true);
+window.addEventListener('blur', () => held.clear());
 sfx.setMuted(!!state.muted || window.__autotest);
 
 export { GAME_TYPES };
@@ -73,9 +113,9 @@ async function buildHub() {
     hud = h(`
 <div class="pointer-events-none absolute inset-0 z-10">
   <div class="pointer-events-auto absolute inset-x-0 top-0 flex items-center gap-2 bg-linear-to-b from-void-950/80 to-transparent px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-6 sm:gap-3 sm:bg-none sm:px-5 sm:pt-4">
-    <div class="grid size-10 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-neon-cyan to-neon-violet text-xl font-black text-void-950 shadow-[0_0_24px_rgba(94,242,255,0.5)] sm:size-11">U</div>
+    <button data-act="secret" aria-label="Daruma Dojo" class="grid size-10 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-neon-cyan to-neon-violet text-xl font-black text-void-950 shadow-[0_0_24px_rgba(94,242,255,0.5)] outline-0 active:scale-90 sm:size-11">D</button>
     <div class="min-w-0 flex-1">
-      <p class="truncate text-base leading-tight font-black tracking-wide sm:text-lg">UTILITY FORGE</p>
+      <p class="truncate text-base leading-tight font-black tracking-wide sm:text-lg">DARUMA DOJO</p>
       <p data-rank class="truncate text-xs text-slate-400"></p>
     </div>
     <div class="flex h-11 items-center rounded-xl border border-white/10 bg-void-900/80 px-3 font-mono text-sm whitespace-nowrap backdrop-blur"><span class="text-neon-gold">&#9733;</span>&nbsp;<span data-total></span></div>
@@ -169,7 +209,7 @@ function renderCard() {
     ${chapter.games.map((game, g) => {
         const type = GAME_TYPES[game.type];
         const stars = state.stars[game.id] || 0;
-        const locked = !lessonDone;
+        const locked = !lessonDone && !state.unlockAll;
         return `
     <button data-game="${g}" ${locked ? 'disabled' : ''} class="flex items-start gap-3 rounded-2xl border p-3 text-left transition enabled:hover:bg-white/5 disabled:opacity-40 ${g === next ? 'border-white/40' : 'border-white/10'}">
       <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-2xl">${type.icon}</span>
@@ -180,7 +220,7 @@ function renderCard() {
       </span>
     </button>`;
     }).join('')}
-    ${lessonDone ? '' : '<p class="px-2 text-center text-xs text-slate-500">Read the lesson to unlock the game.</p>'}
+    ${lessonDone || state.unlockAll ? '' : '<p class="px-2 text-center text-xs text-slate-500">Read the lesson to unlock the game.</p>'}
   </div>` : `
   <div class="grid flex-1 place-items-center p-6 text-center">
     <div><p class="text-5xl">&#128274;</p><p class="mt-3 font-bold">Locked</p><p class="mt-1 text-sm text-slate-400">Clear chapter ${index}, <b>${esc(CHAPTERS[index - 1].title)}</b>: read its lesson and earn at least one star in each of its games.</p></div>
@@ -192,6 +232,7 @@ function onHudClick(event) {
     if (busy) return;
     const act = event.target.closest('[data-act]')?.dataset.act;
     if (act === 'mute') toggleMute();
+    if (act === 'secret') return secretTap();
     if (act === 'library') return openLibrary();
     if (act === 'account') {
         busy = true;
@@ -247,15 +288,21 @@ document.addEventListener('keydown', event => {
     if (key === 'ArrowRight' || key === 'd') selectChapter(hub.selected + 1);
     else if (key === 'ArrowLeft' || key === 'a') selectChapter(hub.selected - 1);
     else if (key === 'Enter') startNext();
-    else if (key === 'l' || key === 'L') isOpen(hub.selected) && openLesson(hub.selected);
+    else if (key === 'l' || key === 'L') setTimeout(() => held.size <= 1 && performance.now() - chordAt > 600 && !busy && isOpen(hub.selected) && openLesson(hub.selected), 180);   // L is in the secret chord: wait for the other keys
     else if (key === 'm' || key === 'M') toggleMute();
     else if (/^[1-9]$/.test(key)) {
         const g = Number(key) - 1;
         const chapter = CHAPTERS[hub.selected];
-        if (isOpen(hub.selected) && state.lessons[chapter.id] && chapter.games[g]) play(hub.selected, g);
+        if (isOpen(hub.selected) && (state.lessons[chapter.id] || state.unlockAll) && chapter.games[g]) play(hub.selected, g);
     } else return;
     event.preventDefault();
 });
+
+// Now and then one of the corner toys looks in on the map.
+setInterval(() => {
+    if (busy || !hud || hud.classList.contains('hidden') || document.querySelector('[data-title]') || document.visibilityState !== 'visible') return;
+    if (Math.random() < 0.35) cameo.show('idle', { where: 'corner' });
+}, 20000);
 
 // ---------------------------------------------------------------- lessons
 
@@ -306,6 +353,7 @@ async function play(chapterIndex, gameIndex, { bot = false } = {}) {
     shell.el.style.backgroundSize = 'cover';
     shell.el.style.backgroundPosition = 'center';
     shell.destroyed = false;
+    if (!bot) cameo.show(`brief-${game.type}`, { force: true, delay: 250 });
     const stops = [];
     let hooks = null;
     const api = {
@@ -420,8 +468,11 @@ function title() {
     const el = h(`
 <div data-title class="absolute inset-0 z-20 grid place-items-center bg-[radial-gradient(ellipse_at_center,rgba(4,4,12,0.15),rgba(4,4,12,0.7)_80%)] px-6 text-center">
   <div class="animate-pop">
-    <p class="mb-4 text-xs font-bold tracking-[0.5em] text-neon-cyan uppercase drop-shadow sm:text-sm">Learn Tailwind CSS by playing</p>
-    <h1 class="bg-linear-to-b from-white via-white to-neon-cyan bg-clip-text text-6xl leading-[0.9] font-black tracking-tight text-transparent drop-shadow-[0_0_40px_rgba(94,242,255,0.45)] sm:text-8xl">UTILITY<br>FORGE</h1>
+    <img data-daruma src="/art/cameo-daruma.webp" alt="" draggable="false" class="mx-auto mb-2 size-28 drop-shadow-[0_10px_30px_rgba(255,60,90,0.55)] sm:size-36" style="animation:daruma-rock 2.6s ease-in-out infinite alternate;transform-origin:50% 90%">
+    <style>@keyframes daruma-rock{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}</style>
+    <p class="mb-3 text-xs font-bold tracking-[0.3em] text-neon-cyan uppercase drop-shadow sm:text-sm sm:tracking-[0.5em]">Learn Tailwind CSS by playing</p>
+    <p class="text-xl font-black tracking-[0.2em] text-neon-pink uppercase drop-shadow sm:text-3xl">Daruma-san&rsquo;s</p>
+    <h1 class="bg-linear-to-b from-white via-white to-neon-cyan bg-clip-text text-6xl leading-[0.9] font-black tracking-tight text-transparent drop-shadow-[0_0_40px_rgba(94,242,255,0.45)] sm:text-8xl">TAILWIND<br>DOJO</h1>
     <p class="mx-auto mt-5 max-w-md text-base text-slate-200 drop-shadow sm:max-w-xl sm:text-lg">${CHAPTERS.length} districts of a rain-soaked city, from your very first class to custom variants. Shoot, dash, snipe, measure and build your way through.</p>
     <button data-start class="mt-8 min-h-14 rounded-2xl bg-neon-cyan px-10 py-4 text-xl font-black text-void-950 shadow-[0_0_40px_rgba(94,242,255,0.55)] transition hover:scale-105 active:scale-95">${started ? 'Continue' : 'Start'} <kbd class="ml-2 rounded bg-void-950/20 px-2 text-sm">Enter</kbd></button>
     ${started ? `<p class="mt-4 text-sm text-slate-300">${esc(current.title)} &middot; ${current.stars} &#9733;</p>` : ''}
@@ -450,6 +501,7 @@ function title() {
         };
         document.addEventListener('keydown', onKey);
         el.querySelector('[data-start]').addEventListener('click', go);
+        el.querySelector('[data-daruma]').addEventListener('click', secretTap);
     });
 }
 
