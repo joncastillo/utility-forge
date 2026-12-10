@@ -68,7 +68,7 @@ export default async function bows(shell, game, api) {
             person.style.outline = chosen.has(index) ? '3px solid #5ef2ff' : '';
             person.style.outlineOffset = chosen.has(index) ? '2px' : '';
         });
-        $('[data-call-text]').textContent = chosen.size ? `CALL IT: ${chosen.size} TURN${chosen.size === 1 ? 'S' : ''}` : 'CALL IT: NOBODY TURNS';
+        $('[data-call-text]').textContent = chosen.size ? `CALL IT: ${chosen.size} ${chosen.size === 1 ? 'TURNS' : 'TURN'}` : 'CALL IT: NOBODY TURNS';
     }
 
     // Who the class reaches, decided by the browser: the stage is drawn once more, unseen, with the class on.
