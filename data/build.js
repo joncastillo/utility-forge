@@ -2,7 +2,8 @@
 // ramen shop. Each chapter has a few steps; each step puts classes on one part of the page (a target) and
 // what was typed stays on the page for good. By the capstone the whole page is theirs, and can be copied out.
 //
-// PAGE: the markup. c('name', 'given') marks a target: `given` classes are there from the start, the learner's
+// PAGE: the markup. The page is dark from the first step, so white text can be asked for in chapter 1.
+// c('name', 'given') marks a target: `given` classes are there from the start, the learner's
 // are added after them. The same name on several elements styles them all at once (cards, links).
 // BUILDS: { chapterId: { title, steps: [[target, answer, say, decoys]] } }
 //   answer: one set of classes that does it. Any classes that compute to the same result pass, except classes
@@ -23,7 +24,7 @@ const DISHES = [
 
 export function page(c, origin = '') {
     const card = ([name, price, text], index) => `<li ${index === 0 ? c('featured') : ''}><article ${c('card', 'h-full')}>${index === 0 ? `<span ${c('badge', 'rounded-full bg-rose-600 px-2.5 py-1 text-xs font-black text-white')}>NEW</span>` : ''}<div ${c('cardtop')}><h3 class="font-bold">${name}</h3><span ${c('price')}>${price}</span></div><p ${c('desc', 'mt-1 text-sm text-slate-400')}>${text}</p></article></li>`;
-    return `<div ${c('page', 'min-h-screen')}>
+    return `<div ${c('page', 'min-h-screen bg-slate-950 text-slate-100')}>
   <header ${c('nav')}>
     <a href="#" ${c('logo')}>Maneki Ramen</a>
     <nav ${c('links')}><a href="#menu" ${c('link')}>Menu</a> <a href="#reviews" ${c('link')}>Reviews</a> <a href="#visit" ${c('link')}>Visit</a></nav>
@@ -67,7 +68,7 @@ export const BUILDS = {
         ['lead', 'text-lg text-slate-300', 'The line under it is quieter: a little large, in a soft light grey.', ['text-xs', 'text-slate-900', 'font-black']]
     ] },
     color: { title: 'Lights off, neon on', steps: [
-        ['page', 'bg-slate-950 text-slate-100', 'A ramen alley is dark. Make the whole page nearly black, with near-white text.', ['bg-white', 'text-slate-900', 'bg-slate-100']],
+        ['link', 'text-slate-300', 'The three nav links are as bright as the headline. Calm them down to a soft light grey.', ['text-slate-900', 'text-black', 'bg-slate-300']],
         ['hero', 'bg-linear-to-b from-rose-950 to-slate-950', 'Give the top section a glow: a gradient that runs top to bottom, from deep rose into the page colour.', ['bg-linear-to-r', 'from-slate-950', 'to-rose-950']],
         ['cta', 'bg-amber-400 font-bold text-slate-950', 'The booking button: amber background, bold, with dark text that can be read on amber.', ['text-white', 'bg-amber-950', 'text-amber-400']],
         ['card', 'bg-slate-900', 'Lift every menu card one shade off the page background.', ['bg-slate-950', 'bg-white', 'text-slate-900']]

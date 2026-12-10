@@ -1,11 +1,13 @@
 {
-  // utility-forge.joncastillo.dev: the game as static assets, plus the accounts API in worker/index.js (/api/*).
+  // tailwind-dojo.joncastillo.dev (Daruma-san's Tailwind Dojo): the game as static assets, plus the accounts API in worker/index.js (/api/*).
   // Deploy with `npm run deploy` (builds dist/, applies database migrations, then wrangler deploy).
   "name": "utility-forge",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "d1_databases": [{ "binding": "DB", "database_name": "utility-forge", "database_id": "923e5c46-c622-4b42-be75-d7b5b66bb7c5", "migrations_dir": "migrations" }],
-  "routes": [{ "pattern": "utility-forge.joncastillo.dev", "custom_domain": true }],
+  // tailwind-dojo is the address people are given. utility-forge is the old one, kept so old links and installed
+  // home-screen copies keep working.
+  "routes": [{ "pattern": "tailwind-dojo.joncastillo.dev", "custom_domain": true }, { "pattern": "utility-forge.joncastillo.dev", "custom_domain": true }],
   "observability": { "enabled": true }
 }
