@@ -11,6 +11,7 @@
 //   [data-toggle-aria] a button that flips one of its own aria attributes
 import { h, esc, toast } from './core/ui.js';
 import { sfx } from './core/sfx.js';
+import { narratorVoice } from './core/voice.js';
 import { state, save } from './core/state.js';
 import { compiled, ruleText, tokensOf } from './core/tw.js';
 import { ARTICLES, PARTS, readingMinutes } from '../data/articles.js';
@@ -475,6 +476,12 @@ export function openLibrary(root, { article } = {}) {
         if (!button) return;
         const any = narration.files.some(Boolean);
         button.hidden = !any;
+        const who = el.querySelector('[data-act="narrator"]');
+        if (who) {
+            who.hidden = !any;
+            who.innerHTML = `<span aria-hidden="true">${narratorVoice.male ? '&#9794;' : '&#9792;'} ${narratorVoice.label}</span>`;
+            who.setAttribute('aria-label', narratorVoice.aria);
+        }
         button.setAttribute('aria-pressed', String(narration.playing));
         button.setAttribute('aria-label', narration.playing ? 'Pause narration' : 'Listen to this article');
         button.innerHTML = `${narration.playing ? PAUSE_SVG : PLAY_SVG}<span class="hidden sm:inline">${narration.playing ? 'Pause' : 'Listen'}</span>`;
@@ -576,7 +583,7 @@ export function openLibrary(root, { article } = {}) {
         if (!list || !el.isConnected) return;
         voiceIndex = list;
         if (current) {
-            narration.files = current.sections.map((_, i) => voiceIndex[`article-${current.id}-${i + 1}`] || null);
+            narration.files = current.sections.map((_, i) => narratorVoice.file(voiceIndex, `article-${current.id}-${i + 1}`) || null);
             setVoiceButton();
         }
     }).catch(() => {});
@@ -669,7 +676,7 @@ export function openLibrary(root, { article } = {}) {
         if (!item) return showIndex();
         teardown();
         current = item;
-        narration.files = item.sections.map((_, i) => voiceIndex?.[`article-${item.id}-${i + 1}`] || null);
+        narration.files = item.sections.map((_, i) => narratorVoice.file(voiceIndex, `article-${item.id}-${i + 1}`) || null);
         const index = ARTICLES.indexOf(item);
         const next = ARTICLES[index + 1] || null;
         const part = PARTS.find(entry => entry.id === item.part);
@@ -680,6 +687,7 @@ export function openLibrary(root, { article } = {}) {
     <div class="mx-auto flex max-w-6xl items-center gap-2 pr-[max(0.75rem,env(safe-area-inset-right))] pb-2 pl-[max(0.75rem,env(safe-area-inset-left))] sm:gap-3 sm:px-6">
       <button type="button" data-act="back" aria-label="Back to the library" class="${ICON_BTN} sm:flex sm:w-auto sm:gap-2 sm:px-3 sm:text-sm"><span aria-hidden="true" class="text-lg">&larr;</span><span class="hidden sm:inline">Library</span></button>
       <p class="min-w-0 flex-1 truncate font-display text-sm font-bold text-slate-200 sm:text-base"><span class="text-(--accent)">No. ${String(index + 1).padStart(2, '0')}</span> ${esc(item.title)}</p>
+      <button type="button" data-act="narrator" hidden class="${ICON_BTN} font-display text-sm font-black"></button>
       <button type="button" data-act="listen" hidden class="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-(--accent) px-3 font-display text-sm font-bold text-void-950 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"></button>
       <button type="button" data-act="close" aria-label="Close the library" class="${ICON_BTN}"><span class="text-2xl leading-none" aria-hidden="true">&times;</span></button>
     </div>
@@ -809,6 +817,17 @@ export function openLibrary(root, { article } = {}) {
             return showIndex(from);
         }
         if (act === 'listen') return toggleNarration();
+        if (act === 'narrator') {
+            // Swap the voice and carry on from the section that was being read.
+            const at = narration.index;
+            const playing = narration.playing;
+            narratorVoice.toggle();
+            stopNarration();
+            if (current) narration.files = current.sections.map((_, i) => narratorVoice.file(voiceIndex, `article-${current.id}-${i + 1}`) || null);
+            setVoiceButton();
+            if (playing && at >= 0) playFrom(at);
+            return;
+        }
         const listen = target.closest('[data-listen]');
         if (listen) return toggleNarration(Number(listen.dataset.listen));
         const open = target.closest('[data-open]');

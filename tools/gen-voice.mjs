@@ -16,6 +16,7 @@ if (!key) throw new Error('APIKEY_FISH_AUDIO is not set');
 // Voices from the public Fish Audio library, chosen as original voices (not imitations of real people).
 export const VOICES = {
     narrator: '46e236a33f0e49ec977b6d5f3c639a41', // "Friendly Australian": a clear, casual Australian woman, for lessons and articles (the owner's pick)
+    narratorMale: '9d98ae60c8824cae8ba05803683820ca', // the owner's pick for a male narrator: the same lessons and articles, ids ending -male
     guide: 'bf322df2096a46f18c579d0baa36f41d', // "Adrian": a steady narrator, for the adventure
     tilly: '001262690f2a4eea84aa764cc536df24', // "Amy": a conversational grandmother
     kaito: '711cf3ed00ab441a8f54a45058047b7a', // "Verity": an energetic, friendly young man
@@ -51,6 +52,8 @@ async function lines() {
         const { VOICE_LINES } = await import(pathToFileURL(extra).href);
         list.unshift(...VOICE_LINES);
     }
+    // The narrator comes in two voices; the game plays the one the player chose.
+    list.push(...list.filter(line => line.voice === 'narrator').map(line => ({ ...line, id: `${line.id}-male`, voice: 'narratorMale' })));
     return only ? list.filter(line => line.id.includes(only)) : list;
 }
 
