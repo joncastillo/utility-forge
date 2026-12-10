@@ -1,6 +1,7 @@
 // Gate Glider: hold to thrust a courier drone through the neon canyon. A request comes up ("background: sky 500,
 // half transparent"), then a tower wall with two to four gaps, each gap painted by a real Tailwind class. Fly through
-// the gap whose class does what was asked. A wrong gap, a wall or a patrol drone costs a shield.
+// the gap whose class does what was asked. Shields are lost only at a gate: a wrong gap, or a wall (no answer).
+// A patrol drone knocks points and the streak off, never a shield, so a run is lost on classes, not on flying.
 import { esc } from '../core/ui.js';
 import { fx } from '../core/fx.js';
 import { sfx } from '../core/sfx.js';
@@ -572,8 +573,15 @@ export default async function glide(shell, game, api) {
                 bumps++;
                 const at = toPage(view.droneX, drone.y);
                 fx.burst(at.x, at.y, { count: 24, colors: ['#ff4fd8', '#ffffff'] });
-                loseShield();
-                info('<p><b class="text-neon-pink">Patrol drone!</b> <span class="text-slate-300">Steer around the magenta ones. Sparks are safe to grab.</span></p>');
+                const fine = Math.min(score, 150);
+                score -= fine;
+                streak = 0;
+                safe = 1.5;
+                sfx.hurt();
+                fx.shake(rootEl, 6);
+                shell.bump('score');
+                updateStats();
+                info(`<p><b class="text-neon-pink">Patrol drone!</b> <span class="text-slate-300">${fine ? `-${fine} points and your streak. ` : 'There goes your streak. '}Shields only go at the gates.</span></p>`);
             } else if (item.sx < -60) {
                 items.splice(index, 1);
             }
@@ -595,12 +603,12 @@ export default async function glide(shell, game, api) {
         shell.over = true;
         const done = shields > 0 && gateIndex >= total;
         const lost = START_SHIELDS - Math.max(0, shields);
-        const stars = !done ? 0 : lost <= 1 && wrongGates <= 1 ? 3 : lost <= 2 ? 2 : 1;
+        const stars = !done ? 0 : lost <= 1 ? 3 : lost <= 2 ? 2 : 1;
         if (done) score += shields * 100;
         const seen = new Set();
         finished({
             won: stars > 0, score, stars,
-            lines: [['Right gaps', `${passed} / ${total}`], ['Wrong gaps', `${wrongGates}`], ['Walls and patrols hit', `${crashes + bumps}`], ['Sparks', `${sparksGot} / ${sparksAll}`], ['Shields left', `${Math.max(0, shields)} / ${START_SHIELDS}`]],
+            lines: [['Right gaps', `${passed} / ${total}`], ['Wrong gaps', `${wrongGates}`], ['Walls hit', `${crashes}`], ['Patrols hit (points only)', `${bumps}`], ['Sparks', `${sparksGot} / ${sparksAll}`], ['Shields left', `${Math.max(0, shields)} / ${START_SHIELDS}`]],
             review: review.filter(item => !seen.has(item.a + item.q) && seen.add(item.a + item.q))
         });
     }

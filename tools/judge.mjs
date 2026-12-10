@@ -172,7 +172,7 @@ try {
     }
 
     // Results screen on a phone: let the bot finish one short game.
-    const stopper = firstOfType.find(game => game.type === 'stopper') || firstOfType[0];
+    const stopper = firstOfType.find(game => game.type === 'redline') || firstOfType[0];
     await view(PHONE, 'phone', 'results', `/?view=game&id=${stopper.id}&bot`, {
         settle: 1000,
         before: async p => {

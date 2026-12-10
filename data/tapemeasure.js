@@ -5,8 +5,14 @@ const scale = (prefix, numbers) => numbers.map(n => ({ cls: `${prefix}-${n}`, no
 
 export const ROUNDS = [
     { axis: 'x', title: 'Width', hint: 'Every step of the spacing scale is 0.25rem.', pool: scale('w', [16, 20, 24, 32]) },
-    { axis: 'x', title: 'Width', hint: 'Divide the number by 4 to get rem.', pool: scale('w', [36, 40, 48]) },
-    { axis: 'x', title: 'Width', hint: 'Bigger numbers, same rule: 0.25rem each.', pool: scale('w', [56, 64, 72]) },
+    { axis: 'x', title: 'Width', hint: 'Divide the number by 4 to get rem.', pool: scale('w', [36, 44, 52]) },
+    {
+        axis: 'x', title: 'Named size', hint: 'The container scale: 3xs is 16rem and each name up to xs adds 2rem.', pool: [
+            { cls: 'w-3xs', note: '3xs on the container scale is 16rem' },
+            { cls: 'w-2xs', note: '2xs on the container scale is 18rem' },
+            { cls: 'w-xs', note: 'xs on the container scale is 20rem' }
+        ]
+    },
     {
         axis: 'x', title: 'Fraction', hint: 'A fraction is a share of the frame, not a fixed size.', pool: [
             { cls: 'w-1/2', note: '50% of the frame' },
@@ -22,10 +28,12 @@ export const ROUNDS = [
         ]
     },
     {
-        axis: 'x', title: 'Max width', hint: 'The box is w-full. This class caps how wide it gets.', pool: [
+        axis: 'x', title: 'Max width', hint: 'Width and cap together: the smaller one wins.', pool: [
             { cls: 'max-w-xs', base: 'w-full', note: 'w-full, capped at 20rem' },
             { cls: 'max-w-2xs', base: 'w-full', note: 'w-full, capped at 18rem' },
-            { cls: 'max-w-3xs', base: 'w-full', note: 'w-full, capped at 16rem' }
+            { cls: 'max-w-3xs', base: 'w-full', note: 'w-full, capped at 16rem' },
+            { cls: 'max-w-40', base: 'w-64', note: 'w-64 wants 16rem, the cap is 40 × 0.25rem = 10rem: the smaller one wins' },
+            { cls: 'max-w-56', base: 'w-72', note: 'w-72 wants 18rem, the cap is 56 × 0.25rem = 14rem: the smaller one wins' }
         ]
     },
     { axis: 'y', title: 'Height', hint: 'Heights use the same scale as widths.', pool: scale('h', [16, 20, 24, 32]) },
@@ -47,6 +55,7 @@ export const ROUNDS = [
 ];
 
 // Closeness bands: share of the true size you may be off by.
-export const BANDS = { perfect: 0.04, good: 0.12, near: 0.25 };
+// With the ruler on screen the bands are tight: a miss is a wrong sum, not a shaky hand.
+export const BANDS = { perfect: 0.02, good: 0.06, near: 0.12 };
 export const POINTS = { perfect: 300, good: 150, near: 60 };
 export const STARS = [800, 1500, 2200];

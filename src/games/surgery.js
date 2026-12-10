@@ -13,7 +13,7 @@ import { TIERS, YELPS, OOPS } from '../../data/surgery.js';
 export const meta = { stats: [{ id: 'score', label: 'Score' }, { id: 'steady', label: 'Steady' }, { id: 'lives', label: 'Lives' }] };
 
 const START_LIVES = 3;
-const STEADY = 3;           // wall touches before a life goes
+const STEADY = 3;           // wall touches before the patient sends a bill (points, never a life)
 const BLOB = 9;             // radius of an organ
 const EXIT_Y = 50;
 const COLORS = ['#ff4fd8', '#5ef2ff', '#ffd24a', '#b6ff4a', '#a48bff', '#ff9b5e'];
@@ -427,17 +427,14 @@ ${ribs}
         bodyEl.querySelector('[data-flash]')?.animate([{ opacity: 0.95 }, { opacity: 0 }], { duration: 420 });
         shell.bump('steady');
         if (steady <= 0) {
-            lives--;
+            // Lives are for wrong diagnoses only. A shaky hand costs points.
+            const bill = Math.min(score, 200);
+            score -= bill;
             steady = STEADY;
-            shell.bump('lives');
-            note(`<p><b class="text-neon-pink">&#10007; Three slips.</b> <span class="text-slate-200">The patient bills you one life for the bruises. Go slower in the bends.</span></p>`);
-            if (lives <= 0) {
-                phase = 'watch';
-                updateStats();
-                return later(1.2, finish);
-            }
+            shell.bump('score');
+            note(`<p><b class="text-neon-pink">&#10007; Three slips.</b> <span class="text-slate-200">The patient bills you ${bill ? `${bill} points` : 'nothing, since you have nothing'} for the bruises. Go slower in the bends.</span></p>`);
         } else {
-            note(`<p><b class="text-neon-pink">BZZZT.</b> <span class="text-slate-200">You touched the wall: the organ slipped back. ${steady} slip${steady === 1 ? '' : 's'} left before it costs a life.</span></p>`);
+            note(`<p><b class="text-neon-pink">BZZZT.</b> <span class="text-slate-200">You touched the wall: the organ slipped back. ${steady} slip${steady === 1 ? '' : 's'} left before it costs you points.</span></p>`);
         }
         updateStats();
     }

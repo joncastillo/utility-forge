@@ -1,5 +1,7 @@
-// Tape Measure: the round names a sizing class; drag the glowing box to the size you think it is, then lock.
-// The true size is then drawn by the real class (a dashed ghost), a rem ruler appears, and closeness scores.
+// Tape Measure: the round names a sizing class; drag the glowing box along the rem ruler to the size the class
+// computes to, then lock. The ruler is always there, so nothing is guessed by eye: the round is won by knowing that
+// w-36 is 9rem, what two thirds of the frame comes to, or which of a width and its cap wins.
+// The true size is then drawn by the real class (a dashed ghost) and closeness scores.
 import { esc } from '../core/ui.js';
 import { fx } from '../core/fx.js';
 import { sfx } from '../core/sfx.js';
@@ -23,7 +25,6 @@ const GRIP = {
 };
 
 export default async function tapemeasure(shell, game, api) {
-    const firstPlay = !api.stars(game.id);
     const rounds = ROUNDS.map(spec => ({ ...spec, ...pick(spec.pool) }));
 
     shell.body.innerHTML = `
@@ -34,8 +35,7 @@ export default async function tapemeasure(shell, game, api) {
     <p data-hint class="mt-1 flex min-h-10 items-center justify-center text-sm leading-tight text-slate-300 sm:min-h-0 sm:text-base"></p>
   </div>
   <div data-stage class="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden rounded-xl border border-white/20 bg-black/45 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] bg-[length:16px_16px] shadow-[inset_0_0_40px_rgba(0,0,0,0.6)] backdrop-blur-xs">
-    <div data-chip class="pointer-events-none absolute bottom-2 left-2 z-10 flex items-end gap-1.5 rounded-md bg-black/60 px-2 py-1 font-mono text-xs text-slate-300"><span class="mb-0.5 block h-2 w-4 border-x-2 border-b-2 border-slate-300"></span>1rem<span data-frame class="text-slate-400"></span></div>
-    <p data-training class="pointer-events-none absolute top-2 right-2 hidden rounded-md bg-neon-gold/15 px-2 py-0.5 text-xs font-bold tracking-wider text-neon-gold uppercase">Training ruler</p>
+    <div data-chip class="pointer-events-none absolute top-2 left-2 z-10 flex items-end gap-1.5 rounded-md bg-black/60 px-2 py-1 font-mono text-xs text-slate-300"><span class="mb-0.5 block h-2 w-4 border-x-2 border-b-2 border-slate-300"></span>1rem<span data-frame class="text-slate-400"></span></div>
     <div data-ruler class="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300"></div>
     <div data-ghost-box></div>
     <div data-box class="absolute">
@@ -119,15 +119,13 @@ export default async function tapemeasure(shell, game, api) {
         roundIndex++;
         if (roundIndex >= rounds.length) return finish();
         round = { ...rounds[roundIndex], locked: false, size: 0 };
-        const training = firstPlay && roundIndex < 3;
-        $('[data-kind]').textContent = `Round ${roundIndex + 1} of ${rounds.length} · ${round.title}`;
+                $('[data-kind]').textContent = `Round ${roundIndex + 1} of ${rounds.length} · ${round.title}`;
         const code = $('[data-code]');
         code.textContent = round.cls;
         code.animate([{ transform: 'scale(0.7)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,1.5,.4,1)' });
         $('[data-hint]').textContent = round.hint;
-        $('[data-training]').classList.toggle('hidden', !training);
         $('[data-frame]').textContent = ` · frame ${+(stage.clientWidth / 16).toFixed(1)} × ${+(stage.clientHeight / 16).toFixed(1)}rem`;
-        $('[data-result]').innerHTML = roundIndex === 0 ? 'Stretch the box to the size the class sets, then lock it.' : '<span class="text-slate-500">Stretch, then lock.</span>';
+        $('[data-result]').innerHTML = roundIndex === 0 ? 'Work out the size in rem, stretch the box to it on the ruler, then lock.' : '<span class="text-slate-500">Stretch, then lock.</span>';
         $('[data-you]').classList.add('hidden');
         $('[data-drag]').classList.toggle('hidden', roundIndex > 0);
         // The truth, drawn by Tailwind itself. Hidden until the lock.
@@ -144,8 +142,8 @@ export default async function tapemeasure(shell, game, api) {
         if (Math.abs(start - round.truth) / round.truth < 0.2) start = round.truth > max / 2 ? round.truth * 0.5 : Math.min(max, round.truth * 1.7);
         setSize(start);
         drawRuler(round.axis);
-        ruler.style.opacity = training ? '0.9' : '0';
-        $('[data-chip]').classList.toggle('hidden', training);
+        ruler.style.opacity = '0.9';
+        $('[data-chip]').classList.remove('hidden');
         lockButton.firstChild.textContent = 'LOCK ';
         updateStats();
         sfx.whoosh();
@@ -172,7 +170,6 @@ export default async function tapemeasure(shell, game, api) {
         ghost.classList.replace('opacity-0', 'opacity-100');
         ghost.querySelector('p').textContent = `${round.cls} = ${rem(round.truth)}`;
         ruler.style.opacity = '0.9';
-        $('[data-training]').classList.add('hidden');
         $('[data-chip]').classList.add('hidden');
         $('[data-drag]').classList.add('hidden');
         $('[data-fill]').classList.add('opacity-60');
@@ -290,7 +287,7 @@ export default async function tapemeasure(shell, game, api) {
         const stars = score >= three ? 3 : score >= two ? 2 : score >= one ? 1 : 0;
         finished({
             won: stars > 0, score, stars,
-            lines: [['Perfect (within 4%)', `${perfects} / ${rounds.length}`], ['Closest', closest === null ? '-' : `${(closest * 100).toFixed(1)}% off`], ['Star targets', `${one} / ${two} / ${three}`], ['Rule', 'n × 0.25rem']],
+            lines: [['Perfect (within 2%)', `${perfects} / ${rounds.length}`], ['Closest', closest === null ? '-' : `${(closest * 100).toFixed(1)}% off`], ['Star targets', `${one} / ${two} / ${three}`], ['Rule', 'n × 0.25rem']],
             review
         });
     }

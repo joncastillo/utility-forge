@@ -422,7 +422,7 @@ function title() {
   <div class="animate-pop">
     <p class="mb-4 text-xs font-bold tracking-[0.5em] text-neon-cyan uppercase drop-shadow sm:text-sm">Learn Tailwind CSS by playing</p>
     <h1 class="bg-linear-to-b from-white via-white to-neon-cyan bg-clip-text text-6xl leading-[0.9] font-black tracking-tight text-transparent drop-shadow-[0_0_40px_rgba(94,242,255,0.45)] sm:text-8xl">UTILITY<br>FORGE</h1>
-    <p class="mx-auto mt-5 max-w-md text-base text-slate-200 drop-shadow sm:max-w-xl sm:text-lg">${CHAPTERS.length} districts of a rain-soaked city, from your very first class to custom variants. Shoot, dash, snipe, time and build your way through.</p>
+    <p class="mx-auto mt-5 max-w-md text-base text-slate-200 drop-shadow sm:max-w-xl sm:text-lg">${CHAPTERS.length} districts of a rain-soaked city, from your very first class to custom variants. Shoot, dash, snipe, measure and build your way through.</p>
     <button data-start class="mt-8 min-h-14 rounded-2xl bg-neon-cyan px-10 py-4 text-xl font-black text-void-950 shadow-[0_0_40px_rgba(94,242,255,0.55)] transition hover:scale-105 active:scale-95">${started ? 'Continue' : 'Start'} <kbd class="ml-2 rounded bg-void-950/20 px-2 text-sm">Enter</kbd></button>
     ${started ? `<p class="mt-4 text-sm text-slate-300">${esc(current.title)} &middot; ${current.stars} &#9733;</p>` : ''}
     ${installHint()}
@@ -482,10 +482,6 @@ function startBot(game, shell, getHooks, moduleBot) {
                 const target = hooks.target();
                 if (target) await hooks.type(target);
                 await wait(400);
-            } else if (game.type === 'stopper') {
-                const round = hooks.round();
-                if (round && round.index === round.target) hooks.stop();
-                await wait(10);
             } else if (game.type === 'mockup') {
                 const level = hooks.get();
                 if (level.level && level.level !== lastLevel) {
