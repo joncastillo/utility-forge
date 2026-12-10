@@ -55,6 +55,8 @@ export const BRIEFS = {
     pluck: ['cat', ['A little off the top! Only the classes that do nothing.', 'Trim the dead classes. Leave the sideburns.']],
     diff: ['daruma', ['One of these signs is lying. Stare harder.', 'Spot the difference. I spotted it. I am not telling.']],
     glide: ['duck', ['Fly through the gap. I would do it myself but I only float.', 'The gate has a size. Pick it before you meet the wall.']],
+    screens: ['cat', ['One menu. Three screens. Zero sideways scrolling, or I knock something off a shelf.', 'The phone is small. The laptop is big. The menu does not care. You must.']],
+    pin: ['daruma', ['Pin me on the duck. Read the class first. I bruise.', 'Absolute means absolute. Relative to what? That is the whole question.']],
     adventure: ['cat', ['A dark alley, a dead sign, and you. Bring classes.', 'Something is broken in the city. Probably a margin.']]
 };
 for (const [type, [who, texts]] of Object.entries(BRIEFS)) LINES[`brief-${type}`] = texts.map(text => [who, text]);

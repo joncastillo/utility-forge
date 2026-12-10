@@ -6,6 +6,7 @@ import { sfx } from './core/sfx.js';
 import { fx } from './core/fx.js';
 import { cameo } from './core/cameo.js';
 import { runLesson } from './lesson.js';
+import { BUILDS } from '../data/build.js';
 import { GAME_TYPES } from './games/registry.js';
 import { account, resume as resumeAccount, openAccount, onAccountChange } from './core/account.js';
 
@@ -206,6 +207,12 @@ function renderCard() {
       <span class="min-w-0 flex-1"><span class="block font-bold">Lesson <kbd class="ml-1 rounded bg-white/10 px-1.5 text-xs font-normal">L</kbd></span><span class="block text-sm text-slate-400">${chapter.lesson.length} interactive cards</span></span>
       <span class="text-sm font-bold ${lessonDone ? 'text-neon-lime' : 'text-neon-gold'}">${lessonDone ? '&#10003; Read' : 'Start here'}</span>
     </button>
+    ${BUILDS[chapter.id] ? `
+    <button data-build ${lessonDone || state.unlockAll ? '' : 'disabled'} class="flex items-center gap-3 rounded-2xl border border-white/10 p-3 text-left transition enabled:hover:bg-white/5 disabled:opacity-40">
+      <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-2xl">&#128296;</span>
+      <span class="min-w-0 flex-1"><span class="block font-bold">Workshop <kbd class="ml-1 rounded bg-white/10 px-1.5 text-xs font-normal">B</kbd></span><span class="block text-sm text-slate-400">Build Maneki Ramen&rsquo;s site: ${esc(BUILDS[chapter.id].title.toLowerCase())}</span></span>
+      <span class="text-sm font-bold ${state.built?.[chapter.id] ? 'text-neon-lime' : 'text-slate-400'}">${state.built?.[chapter.id] ? '&#10003; Built' : `${BUILDS[chapter.id].steps.length} steps`}</span>
+    </button>` : ''}
     ${chapter.games.map((game, g) => {
         const type = GAME_TYPES[game.type];
         const stars = state.stars[game.id] || 0;
@@ -250,6 +257,8 @@ function onHudClick(event) {
         renderHud();
     }
     if (event.target.closest('[data-lesson]')) openLesson(hub.selected);
+    const buildButton = event.target.closest('[data-build]');
+    if (buildButton && !buildButton.disabled) openBuild(hub.selected);
     const game = event.target.closest('[data-game]');
     if (game && !game.disabled) play(hub.selected, Number(game.dataset.game));
 }
@@ -289,6 +298,7 @@ document.addEventListener('keydown', event => {
     else if (key === 'ArrowLeft' || key === 'a') selectChapter(hub.selected - 1);
     else if (key === 'Enter') startNext();
     else if (key === 'l' || key === 'L') setTimeout(() => held.size <= 1 && performance.now() - chordAt > 600 && !busy && isOpen(hub.selected) && openLesson(hub.selected), 180);   // L is in the secret chord: wait for the other keys
+    else if (key === 'b' || key === 'B') isOpen(hub.selected) && (state.lessons[CHAPTERS[hub.selected].id] || state.unlockAll) && openBuild(hub.selected);
     else if (key === 'm' || key === 'M') toggleMute();
     else if (/^[1-9]$/.test(key)) {
         const g = Number(key) - 1;
@@ -318,6 +328,23 @@ async function openLesson(index) {
         save();
         toast(`<b>Lesson complete.</b> <b>${esc(chapter.games[0]?.title || chapter.title)}</b> is open.`, 'gold');
     }
+    hub.refresh();
+    renderHud();
+}
+
+// The workshop: the chapter's steps of the page the learner builds across the course (src/build.js).
+async function openBuild(index) {
+    if (busy || !BUILDS[CHAPTERS[index].id]) return;
+    busy = true;
+    sfx.open();
+    try {
+        const module = await import('./build.js');
+        await module.runBuild(root, CHAPTERS, index);
+    } catch (error) {
+        console.error(error);
+        toast('The workshop could not be opened. Check your connection and try again.', 'pink');
+    }
+    busy = false;
     hub.refresh();
     renderHud();
 }
@@ -646,6 +673,11 @@ onAccountChange(() => {
         openLesson(chapterParam);
         const card = Number(params.get('card') || 1) - 1;
         if (card > 0) setTimeout(() => root.lastElementChild.goto?.(card), 50);
+        return;
+    }
+    if (view === 'build') {
+        selectChapter(chapterParam);
+        openBuild(chapterParam);
         return;
     }
     if (view === 'game') {

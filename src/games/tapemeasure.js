@@ -37,6 +37,8 @@ export default async function tapemeasure(shell, game, api) {
   <div data-stage class="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden rounded-xl border border-white/20 bg-black/45 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] bg-[length:16px_16px] shadow-[inset_0_0_40px_rgba(0,0,0,0.6)] backdrop-blur-xs">
     <div data-chip class="pointer-events-none absolute top-2 left-2 z-10 flex items-end gap-1.5 rounded-md bg-black/60 px-2 py-1 font-mono text-xs text-slate-300"><span class="mb-0.5 block h-2 w-4 border-x-2 border-b-2 border-slate-300"></span>1rem<span data-frame class="text-slate-400"></span></div>
     <div data-ruler class="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300"></div>
+    <div data-guide-x class="pointer-events-none absolute inset-y-0 hidden w-0 border-l-2 border-dashed border-neon-gold/70"><span class="absolute -bottom-px left-0 size-0 -translate-x-1/2 border-x-[7px] border-b-[10px] border-x-transparent border-b-neon-gold" style="margin-left:-1px"></span></div>
+    <div data-guide-y class="pointer-events-none absolute inset-x-0 hidden h-0 border-t-2 border-dashed border-neon-gold/70"><span class="absolute top-0 -right-px size-0 -translate-y-1/2 border-y-[7px] border-r-[10px] border-y-transparent border-r-neon-gold" style="margin-top:-1px"></span></div>
     <div data-ghost-box></div>
     <div data-box class="absolute">
       <div data-fill class="absolute inset-0 rounded-xs border-2 border-neon-gold bg-linear-to-br from-neon-gold/45 to-neon-gold/15 shadow-[0_0_26px_rgba(255,210,74,0.45)]"></div>
@@ -57,6 +59,8 @@ export default async function tapemeasure(shell, game, api) {
     const box = $('[data-box]');
     const ghostBox = $('[data-ghost-box]');
     const ruler = $('[data-ruler]');
+    const guideX = $('[data-guide-x]');
+    const guideY = $('[data-guide-y]');
     const lockButton = $('[data-lock]');
     const { holder } = await precompile([...new Set(ROUNDS.flatMap(spec => spec.pool.flatMap(item => [item.cls, ...(item.base ? [item.base] : [])])))]);
 
@@ -87,6 +91,11 @@ export default async function tapemeasure(shell, game, api) {
         round.size = Math.max(8, Math.min(limit(), px));
         if (round.axis !== 'y') box.style.width = `${round.size}px`;
         if (round.axis !== 'x') box.style.height = `${round.size}px`;
+        // Guide lines from the moving edge to the rulers, so the edge can be read against the ticks.
+        guideX.classList.toggle('hidden', round.axis === 'y');
+        guideY.classList.toggle('hidden', round.axis === 'x');
+        guideX.style.left = `${round.size}px`;
+        guideY.style.top = `${round.size}px`;
     }
 
     function drawRuler(axis) {

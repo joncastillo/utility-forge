@@ -11,9 +11,9 @@ const ALL = {
     layout: [{ id: 'box-sorter', type: 'sorter', title: 'Box Sorter' }, { id: 'bug-surgery', type: 'surgery', title: 'Bug Surgery' }],
     flex: [{ id: 'dash-full', type: 'flexdash', title: 'Flex Dash', groups: { justify: [0, 1, 2, 3], items: [0, 1, 2], direction: [0, 1, 2, 3] }, stars: [6, 12, 20], startTime: 8 }, { id: 'yamaboko-parade', type: 'parade', title: 'Gion Parade' }],
     grid: [{ id: 'sniper-6', type: 'gridsniper', title: 'Grid Sniper', cols: 6, rows: 4, mode: 'ghost', time: 75, maxSpan: 4, stars: [5, 9, 13] }, { id: 'bento-box', type: 'bento', title: 'Bento Box' }],
-    position: [{ id: 'layer-stack', type: 'layerstack', title: 'Layer Stack' }],
+    position: [{ id: 'layer-stack', type: 'layerstack', title: 'Layer Stack' }, { id: 'pin-the-daruma', type: 'pin', title: 'Pin the Daruma' }],
     states: [{ id: 'chain-forge', type: 'chain', title: 'Chain Forge' }, { id: 'boss-walks-in', type: 'bows', title: 'Boss Walks In' }],
-    responsive: [{ id: 'viewport-pilot', type: 'viewport', title: 'Viewport Pilot' }],
+    responsive: [{ id: 'viewport-pilot', type: 'viewport', title: 'Viewport Pilot' }, { id: 'manekis-menu', type: 'screens', title: 'Maneki\'s Menu' }],
     effects: [{ id: 'effect-detective', type: 'detective', title: 'Effect Detective' }],
     a11y: [{ id: 'contrast-duel', type: 'contrast', title: 'Contrast Duel' }],
     custom: [{ id: 'swipe-verdict', type: 'swipe', title: 'Swipe Verdict' }],
@@ -21,7 +21,7 @@ const ALL = {
 };
 
 // Kinds of game whose module has shipped. A chapter whose game is not ready yet opens from its lesson alone.
-const READY = new Set(['bento', 'bows', 'parade', 'adventure', 'diff', 'glide', 'surgery', 'pluck', 'viewport', 'detective', 'contrast', 'swipe', 'sorter', 'layerstack', 'chain', 'patchjob', 'tapemeasure', 'match', 'invaders', 'redline', 'mockup', 'flexdash', 'gridsniper']);
+const READY = new Set(['screens', 'pin', 'bento', 'bows', 'parade', 'adventure', 'diff', 'glide', 'surgery', 'pluck', 'viewport', 'detective', 'contrast', 'swipe', 'sorter', 'layerstack', 'chain', 'patchjob', 'tapemeasure', 'match', 'invaders', 'redline', 'mockup', 'flexdash', 'gridsniper']);
 // ?view=game&id=... (used while building a game) and ?allgames see everything.
 const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 const all = params.has('allgames') || params.get('view') === 'game';

@@ -49,7 +49,7 @@ function clear() {
     current = null;
 }
 
-// where: 'side' leans in from the right edge under the score bar (during play);
+// where: 'side' leans in from the right edge over the score bar (during play), so it never covers the question;
 //        'corner' rises out of the bottom right corner (results, map).
 function show(event, { where = 'side', force = false, delay = 0 } = {}) {
     if (off() || !LINES[event]) return;
@@ -67,10 +67,10 @@ function enter(event, where) {
     const corner = where === 'corner';
     const node = document.createElement('div');
     node.dataset.cameo = line.who;
-    node.style.cssText = `position:fixed;z-index:65;pointer-events:none;display:flex;align-items:${corner ? 'flex-end' : 'center'};gap:2px;right:0;${corner ? 'bottom:0' : 'top:calc(env(safe-area-inset-top, 0px) + 4.5rem)'};transform-origin:100% 100%;will-change:transform`;
+    node.style.cssText = `position:fixed;z-index:65;pointer-events:none;display:flex;align-items:${corner ? 'flex-end' : 'flex-start'};gap:2px;right:0;${corner ? 'bottom:0' : 'top:env(safe-area-inset-top, 0px)'};transform-origin:100% 100%;will-change:transform`;
     node.innerHTML = `
-<p data-say class="rounded-2xl rounded-br-sm px-3 py-2 text-sm leading-tight font-black shadow-xl shadow-black/50 sm:text-base" style="max-width:min(15rem,56vw);background:#fff;color:#0b0b1a;border:3px solid ${cast.color};transform:rotate(-3deg);margin:0 -0.5rem ${corner ? '4.75rem' : '0'} 0.5rem"><span class="block text-xs font-bold tracking-wider uppercase" style="color:#6b5cff">${esc(cast.name)}</span>${esc(line.text)}</p>
-<button data-catch aria-label="Catch ${esc(cast.name)}" class="size-24 shrink-0 sm:size-36" style="pointer-events:auto;background:none;border:0;padding:0;outline:0;cursor:pointer;-webkit-tap-highlight-color:transparent"><img src="${cast.art}" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.6))"></button>`;
+<p data-say class="rounded-2xl rounded-br-sm px-3 py-2 text-sm leading-tight font-black shadow-xl shadow-black/50 sm:text-base" style="max-width:min(15rem,56vw);background:#fff;color:#0b0b1a;border:3px solid ${cast.color};transform:rotate(-3deg);margin:${corner ? '0 -0.5rem 4.75rem 0.5rem' : '0.25rem -0.5rem 0 0.5rem'}"><span class="block text-xs font-bold tracking-wider uppercase" style="color:#6b5cff">${esc(cast.name)}</span>${esc(line.text)}</p>
+<button data-catch aria-label="Catch ${esc(cast.name)}" class="${corner ? 'size-24 sm:size-36' : 'size-20 sm:size-28'} shrink-0" style="pointer-events:auto;background:none;border:0;padding:0;outline:0;cursor:pointer;-webkit-tap-highlight-color:transparent"><img src="${cast.art}" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.6))"></button>`;
     document.body.append(node);
     current = node;
     // The toy tilts; the speech bubble stays level so it reads.
